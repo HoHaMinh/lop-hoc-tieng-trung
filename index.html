@@ -331,7 +331,7 @@
     .nav-btn:disabled { opacity: 0.35; }
     .nav-ask { background: #b45309; border-color: #d97706; }
 
-    /* SỔ ĐẦU BÀI 4 KỸ NĂNG */
+    /* SỔ ĐẦU BÀI 2 VÙNG */
     .score-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .score-card {
       background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.09);
@@ -346,6 +346,11 @@
       background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.55);
       color: #fecaca; padding: 4px 8px; border-radius: 8px; font-size: 15px; font-weight: 700;
       display: flex; align-items: center; gap: 5px;
+    }
+    .roadmap-box {
+      background: rgba(0,0,0,0.26); border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #cbd5e1;
+      line-height: 1.5; max-height: 96px; overflow-y: auto;
     }
 
     /* MODAL */
@@ -493,33 +498,37 @@
   <div id="notebookModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h3>📒 Sổ Đầu Bài (4 Kỹ Năng • Đồng bộ Drive)</h3>
+        <h3>📒 Sổ Đầu Bài 2 Vùng (Đồng bộ Drive)</h3>
         <button id="notebookCloseBtn" class="icon-btn">✕</button>
       </div>
       <div id="notebookBody" class="modal-body"></div>
-      <button id="finishAndSaveBtn" class="btn-finish">✅ Chốt bài hiện tại & Lưu điểm 4 kỹ năng lên Drive</button>
+      <button id="finishAndSaveBtn" class="btn-finish">✅ Chốt bài hiện tại & Lưu Sổ đầu bài nén lên Drive</button>
     </div>
   </div>
 
   <script>
     const DEFAULT_WORKER_URL = "";
+    const MAX_RECENT_LESSONS = 5;
+    const MAX_WEAK_TONES = 20;
+    const MAX_WEAK_HANZI = 30;
 
     const state = {
       workerUrl: localStorage.getItem("lhtt_worker_url") || DEFAULT_WORKER_URL,
       pin: localStorage.getItem("lhtt_pin") || "",
       lesson: null,
+      // Cấu trúc Sổ đầu bài 2 Vùng (Vùng Nóng + Vùng Nén, giữ dưới 4KB)
       progress: {
+        schema_v: 2,
         level: "HSK 1",
         current_stage: "Chặng 1 • HSK 1",
-        completed_lessons: [],
+        last_updated: "",
         skill_scores: { listen: 0, speak: 0, write: 0, hanzi: 0 },
-        lesson_history: [],
+        recent_lessons: [],
         weak_tones: [],
         weak_hanzi: [],
-        mastered_hanzi: [],
-        weak_vocab: [],
-        grammar_errors: [],
-        last_updated: ""
+        total_completed: 0,
+        covered_roadmap: "",
+        mastered_hanzi_str: ""
       },
       activeSkill: "read",
       slideIndex: 0,
@@ -534,11 +543,11 @@
       speakIndex: 0,
       drillResults: {},
       // Viết: Chặng 1 (Tập viết chữ Hán) & Chặng 2 (Đặt câu AI chấm)
-      writeSubMode: "hanzi", // 'hanzi' | 'sentence'
+      writeSubMode: "hanzi",
       hanziPool: [],
       hanziIndex: 0,
       hanziBlind: false,
-      hanziSession: {}, // { char: 'ok' | 'weak' }
+      hanziSession: {},
       activeWriter: null,
       writePool: [],
       writeIndex: 0,
@@ -597,23 +606,129 @@
       return data;
     }
 
+    // --- HÀM CHUẨN HÓA & NÉN SỔ ĐẦU BÀI 2 VÙNG (TƯƠNG THÍCH NGƯỢC BẢN CŨ) ---
+    function dedupeHanziString(str) {
+      const chars = (String(str || "").match(/[\u4e00-\u9fff]/g) || []);
+      return Array.from(new Set(chars)).join("");
+    }
+
+    function parseRoadmapEntries(roadmapStr) {
+      return String(roadmapStr || "")
+        .split(";")
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function sanitizeTag(str, maxLen) {
+      return String(str || "")
+        .replace(/[;()]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, maxLen);
+    }
+
     function ensureProgressShape(raw) {
       const p = raw && typeof raw === "object" ? raw : {};
+
+      // 1. Gộp mastered_hanzi_str mới + mảng mastered_hanzi cũ (nếu có)
+      const legacyArr = Array.isArray(p.mastered_hanzi) ? p.mastered_hanzi.join("") : "";
+      const masteredStr = dedupeHanziString((p.mastered_hanzi_str || "") + legacyArr);
+
+      // 2. Gộp covered_roadmap mới + completed_lessons cũ (nếu có)
+      const entries = parseRoadmapEntries(p.covered_roadmap);
+      const existingIds = new Set(entries.map(e => e.split(":")[0].trim()));
+      if (Array.isArray(p.completed_lessons)) {
+        p.completed_lessons.forEach(lid => {
+          const cleanId = String(lid || "").trim();
+          if (cleanId && !existingIds.has(cleanId)) {
+            entries.push(`${cleanId}:Đã học`);
+            existingIds.add(cleanId);
+          }
+        });
+      }
+
+      // 3. Cửa sổ trượt 5 bài gần nhất (từ recent_lessons hoặc lesson_history cũ)
+      let recent = Array.isArray(p.recent_lessons) ? p.recent_lessons : [];
+      if (!recent.length && Array.isArray(p.lesson_history)) {
+        recent = p.lesson_history.slice(-MAX_RECENT_LESSONS).map(h => ({
+          lesson_id: h.lesson_id || "",
+          topic_tag: sanitizeTag(h.topic_tag || h.title || "Bài học", 28),
+          grammar_tag: sanitizeTag(h.grammar_tag || "Tổng hợp", 26),
+          date: h.date || "",
+          scores: h.scores || { listen: 0, speak: 0, write: 0, hanzi: 0 }
+        }));
+      }
+
+      const weakTones = Array.isArray(p.weak_tones) ? p.weak_tones.slice(0, MAX_WEAK_TONES) : [];
+      const weakHanzi = Array.isArray(p.weak_hanzi)
+        ? Array.from(new Set(p.weak_hanzi.filter(ch => /^[\u4e00-\u9fff]$/.test(ch)))).slice(0, MAX_WEAK_HANZI)
+        : [];
+
+      const ss = p.skill_scores && typeof p.skill_scores === "object" ? p.skill_scores : {};
+
       return {
+        schema_v: 2,
         level: p.level || "HSK 1",
         current_stage: p.current_stage || "Chặng 1 • HSK 1",
-        completed_lessons: Array.isArray(p.completed_lessons) ? p.completed_lessons : [],
-        skill_scores: p.skill_scores && typeof p.skill_scores === "object"
-          ? { listen: p.skill_scores.listen || 0, speak: p.skill_scores.speak || 0, write: p.skill_scores.write || 0, hanzi: p.skill_scores.hanzi || 0 }
-          : { listen: 0, speak: 0, write: 0, hanzi: 0 },
-        lesson_history: Array.isArray(p.lesson_history) ? p.lesson_history : [],
-        weak_tones: Array.isArray(p.weak_tones) ? p.weak_tones : [],
-        weak_hanzi: Array.isArray(p.weak_hanzi) ? p.weak_hanzi : [],
-        mastered_hanzi: Array.isArray(p.mastered_hanzi) ? p.mastered_hanzi : [],
-        weak_vocab: Array.isArray(p.weak_vocab) ? p.weak_vocab : [],
-        grammar_errors: Array.isArray(p.grammar_errors) ? p.grammar_errors : [],
-        last_updated: p.last_updated || ""
+        last_updated: p.last_updated || "",
+        skill_scores: {
+          listen: Number(ss.listen || 0),
+          speak: Number(ss.speak || 0),
+          write: Number(ss.write || 0),
+          hanzi: Number(ss.hanzi || 0)
+        },
+        recent_lessons: recent.slice(-MAX_RECENT_LESSONS),
+        weak_tones: weakTones,
+        weak_hanzi: weakHanzi,
+        total_completed: Math.max(Number(p.total_completed || 0), entries.length),
+        covered_roadmap: entries.join("; "),
+        mastered_hanzi_str: masteredStr
       };
+    }
+
+    function isHanziMastered(ch) {
+      return state.progress.mastered_hanzi_str.includes(ch);
+    }
+
+    function markHanziResult(ch, isMastered) {
+      if (!ch || !/^[\u4e00-\u9fff]$/.test(ch)) return;
+      if (isMastered) {
+        state.hanziSession[ch] = "ok";
+        if (!isHanziMastered(ch)) {
+          state.progress.mastered_hanzi_str += ch;
+        }
+        state.progress.weak_hanzi = state.progress.weak_hanzi.filter(x => x !== ch);
+      } else {
+        state.hanziSession[ch] = "weak";
+        if (!state.progress.weak_hanzi.includes(ch)) {
+          state.progress.weak_hanzi.unshift(ch);
+          state.progress.weak_hanzi = state.progress.weak_hanzi.slice(0, MAX_WEAK_HANZI);
+        }
+        state.progress.mastered_hanzi_str = state.progress.mastered_hanzi_str.split(ch).join("");
+      }
+    }
+
+    function extractLessonTags(lesson) {
+      const topicTag = sanitizeTag(lesson?.topic_tag || lesson?.title || "Bài học", 28);
+      let gTag = lesson?.grammar_tag || "";
+      if (!gTag) {
+        const gSlide = (lesson?.slides || []).find(s => s.type === "grammar");
+        gTag = gSlide?.data?.formula || "Tổng hợp";
+      }
+      return {
+        topic_tag: topicTag,
+        grammar_tag: sanitizeTag(gTag, 26)
+      };
+    }
+
+    function upsertRoadmapEntry(lessonId, topicTag, grammarTag) {
+      const entries = parseRoadmapEntries(state.progress.covered_roadmap);
+      const formatted = `${lessonId}:${topicTag}(${grammarTag})`;
+      const idx = entries.findIndex(e => e.split(":")[0].trim() === lessonId);
+      if (idx >= 0) entries[idx] = formatted;
+      else entries.push(formatted);
+      state.progress.covered_roadmap = entries.join("; ");
+      state.progress.total_completed = entries.length;
     }
 
     // --- TỔNG HỢP KHO LUYỆN 4 KỸ NĂNG + MẶT CHỮ HÁN TỪ GIÁO ÁN ---
@@ -644,7 +759,6 @@
               grading_focus: it.tone_tip || "Soi chuẩn thanh điệu và độ bật hơi"
             });
 
-            // 1. Lấy từ bảng hanzi_breakdown chuẩn (nếu giáo án có)
             const bdList = Array.isArray(it.hanzi_breakdown) ? it.hanzi_breakdown : [];
             const bdByChar = new Map();
             bdList.forEach(b => { if (b?.char) bdByChar.set(b.char.trim(), b); });
@@ -701,7 +815,6 @@
         }
       });
 
-      // Fallback nếu bài không có slide vocab (VD bài phụ đạo FIX): lấy chữ Hán từ drill/dialogue
       if (!hanziMap.size) {
         speakList.forEach(sp => {
           const chars = (sp.hanzi || "").match(/[\u4e00-\u9fff]/g) || [];
@@ -738,7 +851,7 @@
 
       const hTotal = state.hanziPool.length;
       const hDone = state.hanziPool.filter(h =>
-        state.hanziSession[h.char] === "ok" || state.progress.mastered_hanzi.includes(h.char)
+        state.hanziSession[h.char] === "ok" || isHanziMastered(h.char)
       ).length;
       const hanziScore = hTotal
         ? Math.round((hDone / hTotal) * 100)
@@ -747,53 +860,36 @@
       return { listen: listenScore, speak: speakScore, write: writeScore, hanzi: hanziScore };
     }
 
-    function markHanziResult(ch, isMastered) {
-      if (!ch) return;
-      if (isMastered) {
-        state.hanziSession[ch] = "ok";
-        if (!state.progress.mastered_hanzi.includes(ch)) {
-          state.progress.mastered_hanzi.push(ch);
-        }
-        state.progress.weak_hanzi = state.progress.weak_hanzi.filter(x => x !== ch);
-      } else {
-        state.hanziSession[ch] = "weak";
-        if (!state.progress.weak_hanzi.includes(ch)) {
-          state.progress.weak_hanzi.unshift(ch);
-          if (state.progress.weak_hanzi.length > 40) state.progress.weak_hanzi.pop();
-        }
-        state.progress.mastered_hanzi = state.progress.mastered_hanzi.filter(x => x !== ch);
-      }
-    }
-
     async function finishLessonAndSave() {
-      const lid = state.lesson?.lesson_id;
+      const lid = (state.lesson?.lesson_id || "").trim();
       const scores = computeCurrentSessionScores();
+      const today = new Date().toISOString().slice(0, 10);
+
+      state.progress.schema_v = 2;
       state.progress.skill_scores = scores;
+      state.progress.last_updated = today;
       if (state.lesson?.level) state.progress.level = state.lesson.level;
       if (state.lesson?.stage) state.progress.current_stage = state.lesson.stage;
 
-      if (lid && !state.progress.completed_lessons.includes(lid)) {
-        state.progress.completed_lessons.push(lid);
-      }
-
-      const today = new Date().toISOString().slice(0, 10);
-      state.progress.last_updated = today;
-
       if (lid) {
-        const entry = {
+        const tags = extractLessonTags(state.lesson);
+        upsertRoadmapEntry(lid, tags.topic_tag, tags.grammar_tag);
+
+        const recEntry = {
           lesson_id: lid,
-          title: state.lesson?.title || "",
+          topic_tag: tags.topic_tag,
+          grammar_tag: tags.grammar_tag,
           date: today,
-          scores,
-          weak_hanzi_count: state.progress.weak_hanzi.length
+          scores
         };
-        const idx = state.progress.lesson_history.findIndex(x => x.lesson_id === lid);
-        if (idx >= 0) state.progress.lesson_history[idx] = entry;
-        else state.progress.lesson_history.push(entry);
-        if (state.progress.lesson_history.length > 60) {
-          state.progress.lesson_history = state.progress.lesson_history.slice(-60);
-        }
+        const filtered = state.progress.recent_lessons.filter(x => x.lesson_id !== lid);
+        filtered.push(recEntry);
+        state.progress.recent_lessons = filtered.slice(-MAX_RECENT_LESSONS);
       }
+
+      state.progress.weak_tones = state.progress.weak_tones.slice(0, MAX_WEAK_TONES);
+      state.progress.weak_hanzi = state.progress.weak_hanzi.slice(0, MAX_WEAK_HANZI);
+      state.progress.mastered_hanzi_str = dedupeHanziString(state.progress.mastered_hanzi_str);
 
       await saveProgressToDrive(false);
       if (!$("notebookModal").classList.contains("hidden")) renderNotebook();
@@ -963,16 +1059,16 @@
       const clean = tag.trim();
       if (!state.progress.weak_tones.includes(clean)) {
         state.progress.weak_tones.unshift(clean);
-        if (state.progress.weak_tones.length > 25) state.progress.weak_tones.pop();
+        state.progress.weak_tones = state.progress.weak_tones.slice(0, MAX_WEAK_TONES);
         saveProgressToDrive(true);
       }
     }
 
     async function saveProgressToDrive(silent = false) {
       try {
-        if (!silent) showToast("Đang lưu Sổ đầu bài lên Drive...");
+        if (!silent) showToast("Đang lưu Sổ đầu bài 2 vùng lên Drive...");
         await callWorker({ action: "save_progress", progress: state.progress });
-        if (!silent) showToast("✅ Đã lưu điểm 4 kỹ năng vào SoDauBai_TiengTrung!");
+        if (!silent) showToast("✅ Đã đồng bộ Sổ đầu bài gọn nhẹ lên Drive!");
       } catch (err) {
         showToast("Lỗi lưu Drive: " + err.message, 3500);
       }
@@ -1326,7 +1422,7 @@
             <div class="rp-thread">${threadHtml}</div>
             <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
               <button id="rpRecBtn" class="btn-record" style="background:#0f766e;">🎙️ Nói tiếng Trung đối đáp với AI</button>
-              <button id="finishLessonBtn" class="btn-finish">✅ Chốt bài ${esc(state.lesson.lesson_id)} & Lưu điểm 4 kỹ năng</button>
+              <button id="finishLessonBtn" class="btn-finish">✅ Chốt bài ${esc(state.lesson.lesson_id)} & Lưu Sổ đầu bài</button>
             </div>
           </div>
         `;
@@ -1458,7 +1554,7 @@
       $("nextBtn").disabled = state.hanziIndex >= pool.length - 1;
 
       const pillsHtml = pool.map((h, idx) => {
-        const done = state.hanziSession[h.char] === "ok" || state.progress.mastered_hanzi.includes(h.char);
+        const done = state.hanziSession[h.char] === "ok" || isHanziMastered(h.char);
         const wk = state.progress.weak_hanzi.includes(h.char) || state.hanziSession[h.char] === "weak";
         const cls = [
           "char-pill",
@@ -1472,7 +1568,7 @@
       const memoryCard = item.han_viet || item.components || item.mnemonic
         ? `
           <div class="chalk-card tap-speak" data-zh="${esc(item.word_hanzi || ch)}" style="font-size:13px; line-height:1.5;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
               <span style="font-size:15px; font-weight:800; color:#fef08a;">🔊 ${esc(ch)} • ${esc(item.han_viet || "Chữ Hán")}</span>
               <span style="font-size:12px; color:#7dd3fc;">Trong từ: ${esc(item.word_hanzi)} (${esc(item.word_vi)})</span>
             </div>
@@ -1483,7 +1579,7 @@
         : `
           <div class="chalk-card tap-speak" data-zh="${esc(item.word_hanzi || ch)}" style="font-size:13px; line-height:1.45;">
             <div style="font-size:15px; font-weight:800; color:#fef08a;">🔊 Chữ "${esc(ch)}" — trong từ ${esc(item.word_hanzi)} (${esc(item.word_pinyin)})</div>
-            <div style="color:#cbd5e1; margin-top:2px;">Nghĩa: ${esc(item.word_vi)}. <span style="color:#94a3b8;">(Bộ thủ màu xanh dương trong khung tô; từ bài mới sẽ có thêm Hán-Việt & chiết tự).</span></div>
+            <div style="color:#cbd5e1; margin-top:2px;">Nghĩa: ${esc(item.word_vi)}. <span style="color:#94a3b8;">(Bộ thủ tô xanh dương trong khung; từ bài mới sẽ có sẵn Hán-Việt & chiết tự).</span></div>
           </div>
         `;
 
@@ -1522,13 +1618,12 @@
       };
 
       $("hFlagWeakBtn").onclick = () => {
-        markHanziResult(ch, isWeak); // Đảo trạng thái yếu <-> thuộc
+        markHanziResult(ch, isWeak);
         saveProgressToDrive(true);
         showToast(isWeak ? `Đã gỡ "${ch}" khỏi danh sách chưa nhớ` : `Đã lưu "${ch}" vào Sổ đầu bài để ôn lại`);
         renderHanziTracer(body, subTabsHtml);
       };
 
-      // Khởi tạo Hanzi Writer cảm ứng
       if (typeof HanziWriter === "undefined") {
         $("hanziStatusLine").style.color = "#fca5a5";
         $("hanziStatusLine").textContent = "Chưa tải được thư viện tập viết (kiểm tra kết nối mạng).";
@@ -1562,7 +1657,6 @@
                 : `⚠️ Xong chữ "${ch}" nhưng sai ${mistakes} nét — đã lưu vào mục cần ôn!`;
             }
             speakText(ch, "zh", true);
-            // Cập nhật màu nút chữ phía trên mà không phá khung vẽ
             const activePill = body.querySelector(`.char-pill[data-hidx="${state.hanziIndex}"]`);
             if (activePill) {
               activePill.classList.toggle("ok", passed);
@@ -1790,11 +1884,11 @@
       };
     }
 
-    // --- SỔ ĐẦU BÀI 4 KỸ NĂNG ---
+    // --- SỔ ĐẦU BÀI 2 VÙNG ---
     function renderNotebook() {
       const p = state.progress;
       const sc = computeCurrentSessionScores();
-      const done = (p.completed_lessons || []).join(", ") || "Chưa có";
+      const masteredCount = p.mastered_hanzi_str.length;
 
       const weakHanziHtml = (p.weak_hanzi || []).length
         ? `<div class="weak-hanzi-wrap">${p.weak_hanzi.map((ch, i) => `
@@ -1814,9 +1908,8 @@
       $("notebookBody").innerHTML = `
         <div class="chalk-card" style="font-size:13px; line-height:1.5;">
           <div><b>Chặng lộ trình:</b> ${esc(p.current_stage || p.level)}</div>
-          <div><b>Bài đã hoàn thành:</b> ${esc(done)}</div>
-          <div><b>Chữ Hán đã luyện thuộc:</b> ${p.mastered_hanzi.length} chữ</div>
-          <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">Lưu gần nhất: ${esc(p.last_updated || "Chưa lưu")}</div>
+          <div><b>Tổng bài đã chốt:</b> ${p.total_completed} bài • <b>Chữ Hán thuộc:</b> ${masteredCount} chữ</div>
+          <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">Lưu gần nhất: ${esc(p.last_updated || "Chưa lưu")} (Chuẩn nén v2)</div>
         </div>
 
         <div class="score-grid">
@@ -1826,11 +1919,14 @@
           <div class="score-card">🖌️ Mặt chữ Hán: <b>${sc.hanzi}%</b><div class="score-bar-track"><div class="score-bar-fill" style="width:${sc.hanzi}%; background:#14b8a6;"></div></div></div>
         </div>
 
-        <div style="font-size:13px; font-weight:700; color:#fca5a5;">Chữ Hán hay quên / tô sai nhiều (Skill sẽ gài ôn bài sau):</div>
+        <div style="font-size:13px; font-weight:700; color:#fca5a5;">Chữ Hán cần ôn (tối đa ${MAX_WEAK_HANZI}):</div>
         ${weakHanziHtml}
 
-        <div style="font-size:13px; font-weight:700; color:#fde68a;">Lỗi phát âm & ngữ pháp cần phụ đạo:</div>
+        <div style="font-size:13px; font-weight:700; color:#fde68a;">Lỗi phát âm & ngữ pháp (tối đa ${MAX_WEAK_TONES}):</div>
         ${tonesHtml}
+
+        <div style="font-size:13px; font-weight:700; color:#7dd3fc;">Vùng nén lộ trình đã qua (chống trùng bài):</div>
+        <div class="roadmap-box">${esc(p.covered_roadmap || "Chưa chốt bài nào.")}</div>
       `;
 
       $("notebookBody").querySelectorAll(".del-hanzi").forEach(btn => {
