@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Lớp Học Tiếng Trung AI</title>
+  <title>Lớp Học Tiếng Trung AI (4 Kỹ Năng)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -13,7 +13,6 @@
       --board: #162420;
       --board-border: #2d4a41;
       --card: #1e293b;
-      --card-soft: rgba(255,255,255,0.06);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -32,22 +31,13 @@
 
     /* MÀN HÌNH KHÓA BẢO MẬT */
     .lock-screen {
-      width: 100%;
-      max-width: 440px;
-      padding: 28px 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 16px;
+      width: 100%; max-width: 440px; padding: 28px 20px;
+      display: flex; flex-direction: column; justify-content: center; gap: 16px;
     }
     .lock-card {
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 20px;
-      padding: 24px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px; padding: 24px 20px;
+      display: flex; flex-direction: column; gap: 14px;
     }
     .lock-card h1 { font-size: 20px; text-align: center; color: #fff; }
     .lock-card p { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.5; }
@@ -58,7 +48,7 @@
     }
     .field input:focus { border-color: var(--accent); }
     .btn-primary {
-      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
       background: #2563eb; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
     }
     .btn-primary:disabled { opacity: 0.5; }
@@ -66,223 +56,242 @@
 
     /* KHUNG LỚP HỌC CHÍNH */
     .classroom {
-      width: 100%;
-      max-width: 560px;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      padding: 10px 12px 12px;
-      gap: 10px;
+      width: 100%; max-width: 560px; height: 100dvh;
+      display: flex; flex-direction: column; padding: 8px 10px 10px; gap: 8px;
     }
 
     /* TOP BAR */
-    .top-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .lesson-pill {
-      display: flex; align-items: center; gap: 8px; min-width: 0;
-    }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .lesson-pill { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .badge {
-      background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 700;
-      padding: 4px 9px; border-radius: 999px; flex-shrink: 0;
+      background: #1d4ed8; color: #fff; font-size: 11.5px; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px; flex-shrink: 0;
     }
-    .lesson-name {
-      font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .lesson-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; gap: 5px; flex-shrink: 0; }
     .icon-btn {
       background: var(--card); border: 1px solid rgba(255,255,255,0.08); color: #e2e8f0;
-      border-radius: 10px; padding: 7px 10px; font-size: 13px; cursor: pointer; font-weight: 600;
+      border-radius: 9px; padding: 6px 9px; font-size: 13px; cursor: pointer; font-weight: 600;
     }
     .icon-btn:active { transform: scale(0.96); }
 
-    /* KHU VỰC GIÁO VIÊN & ĐIỀU KHIỂN GIẢNG BÀI */
+    /* KHU VỰC GIÁO VIÊN */
     .teacher-bar {
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 16px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 8px 10px;
+      display: flex; align-items: center; gap: 10px;
     }
     .avatar-wrap {
-      width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+      width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
       background: #0f172a; border: 2px solid #334155;
-      display: flex; align-items: center; justify-content: center;
-      transition: 0.25s;
+      display: flex; align-items: center; justify-content: center; transition: 0.25s;
     }
-    .avatar-wrap.speaking { border-color: var(--green); box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
-    .avatar-wrap.listening { border-color: var(--red); box-shadow: 0 0 0 4px rgba(239,68,68,0.28); animation: pulse 1.2s infinite; }
+    .avatar-wrap.speaking { border-color: var(--green); box-shadow: 0 0 0 3px rgba(34,197,94,0.22); }
+    .avatar-wrap.listening { border-color: var(--red); box-shadow: 0 0 0 3px rgba(239,68,68,0.28); animation: pulse 1.2s infinite; }
     .avatar-wrap.thinking { border-color: var(--amber); }
     @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-
-    .avatar-wrap.speaking #avatarMouth {
-      animation: talk 0.28s infinite alternate;
-      transform-origin: center;
-    }
-    @keyframes talk {
-      from { transform: scaleY(0.45); }
-      to { transform: scaleY(1.25); }
-    }
+    .avatar-wrap.speaking #avatarMouth { animation: talk 0.28s infinite alternate; transform-origin: center; }
+    @keyframes talk { from { transform: scaleY(0.45); } to { transform: scaleY(1.25); } }
 
     .teacher-info { flex: 1; min-width: 0; }
-    .teacher-status { font-size: 12.5px; color: #cbd5e1; line-height: 1.35; margin-bottom: 6px; }
-    .teacher-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .teacher-status { font-size: 12px; color: #cbd5e1; line-height: 1.35; margin-bottom: 5px; }
+    .teacher-controls { display: flex; gap: 6px; flex-wrap: wrap; }
     .ctrl-btn {
-      border: none; border-radius: 9px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .ctrl-play { background: #16a34a; color: #fff; }
     .ctrl-stop { background: #dc2626; color: #fff; }
     .ctrl-speed { background: #334155; color: #e2e8f0; }
 
+    /* THANH CHỌN 4 KỸ NĂNG (ĐỌC - NGHE - NÓI - VIẾT) */
+    .skill-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .skill-tab {
+      background: var(--card); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8;
+      padding: 8px 4px; border-radius: 11px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .skill-tab.active {
+      background: #1d4ed8; border-color: #3b82f6; color: #fff;
+      box-shadow: 0 2px 10px rgba(37,99,235,0.35);
+    }
+
     /* CÁI BẢNG / MÀN CHIẾU CHÍNH */
     .blackboard {
-      flex: 1;
-      background: var(--board);
-      border: 2px solid var(--board-border);
-      border-radius: 18px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      flex: 1; background: var(--board); border: 2px solid var(--board-border);
+      border-radius: 16px; padding: 12px;
+      display: flex; flex-direction: column; overflow: hidden;
       box-shadow: inset 0 0 30px rgba(0,0,0,0.35);
     }
     .board-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 10px; margin-bottom: 12px;
-      border-bottom: 1px dashed rgba(255,255,255,0.16);
-      gap: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding-bottom: 8px; margin-bottom: 10px;
+      border-bottom: 1px dashed rgba(255,255,255,0.16); gap: 8px;
     }
-    .board-type {
-      font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px;
-      color: #6ee7b7; font-weight: 700;
-    }
-    .board-title { font-size: 16px; font-weight: 700; color: #fff; margin-top: 2px; }
+    .board-type { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: #6ee7b7; font-weight: 700; }
+    .board-title { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .slide-counter {
-      font-size: 12px; color: #cbd5e1; background: rgba(0,0,0,0.3);
-      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; font-weight: 700;
+      font-size: 11.5px; color: #cbd5e1; background: rgba(0,0,0,0.35);
+      padding: 4px 9px; border-radius: 999px; font-weight: 700;
     }
+
+    /* THANH CÔNG CỤ ẨN/HIỆN CHỮ KHI LUYỆN ĐỌC */
+    .read-toggles {
+      display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .toggle-pill {
+      background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+      color: #cbd5e1; font-size: 11.5px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .toggle-pill.on { background: rgba(245,158,11,0.22); border-color: var(--amber); color: #fde68a; }
+    .masked-text { filter: blur(6px); user-select: none; opacity: 0.45; transition: 0.2s; }
+
     .board-body {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      padding-right: 2px;
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px;
     }
 
     /* THẺ NỘI DUNG TRÊN BẢNG */
     .chalk-card {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 14px;
-      padding: 12px 13px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 13px; padding: 11px 12px;
     }
-    .tap-speak { cursor: pointer; transition: background 0.15s; }
-    .tap-speak:active { background: rgba(56,189,248,0.16); }
+    .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .tap-speak { cursor: pointer; flex: 1; }
+    .mini-mic-btn {
+      background: rgba(37,99,235,0.25); border: 1px solid rgba(96,165,250,0.45);
+      color: #93c5fd; border-radius: 9px; padding: 6px 9px; font-size: 12px;
+      font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .mini-mic-btn:active { background: #2563eb; color: #fff; }
 
-    .hanzi-xl { font-size: 28px; font-weight: 700; color: #fef08a; letter-spacing: 1px; line-height: 1.3; }
-    .hanzi-lg { font-size: 22px; font-weight: 700; color: #fef08a; line-height: 1.4; }
-    .hanzi-md { font-size: 18px; font-weight: 600; color: #fef08a; line-height: 1.45; }
-    .pinyin { font-size: 14px; color: #7dd3fc; margin-top: 3px; font-weight: 500; }
-    .vi-meaning { font-size: 14.5px; color: #f1f5f9; margin-top: 4px; }
+    .hanzi-xl { font-size: 26px; font-weight: 700; color: #fef08a; letter-spacing: 1px; line-height: 1.3; }
+    .hanzi-lg { font-size: 21px; font-weight: 700; color: #fef08a; line-height: 1.38; }
+    .hanzi-md { font-size: 17.5px; font-weight: 600; color: #fef08a; line-height: 1.42; }
+    .pinyin { font-size: 13.5px; color: #7dd3fc; margin-top: 3px; font-weight: 500; }
+    .vi-meaning { font-size: 14px; color: #f1f5f9; margin-top: 4px; }
     .tip-box {
-      margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+      margin-top: 8px; padding: 7px 10px; border-radius: 9px;
       background: rgba(245,158,11,0.14); border-left: 3px solid var(--amber);
       font-size: 12.5px; color: #fde68a; line-height: 1.45;
     }
     .example-box {
       margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);
-      font-size: 13.5px;
     }
     .formula-box {
       background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.4);
-      border-radius: 12px; padding: 12px; font-size: 16px; font-weight: 700;
-      color: #bae6fd; text-align: center; line-height: 1.45;
+      border-radius: 12px; padding: 11px; font-size: 15.5px; font-weight: 700;
+      color: #bae6fd; text-align: center; line-height: 1.4;
     }
     .trap-box {
       background: rgba(239,68,68,0.14); border-left: 3px solid var(--red);
-      border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #fecaca; line-height: 1.5;
+      border-radius: 10px; padding: 9px 11px; font-size: 12.5px; color: #fecaca; line-height: 1.45;
     }
 
     /* HỘI THOẠI */
-    .dialogue-line { display: flex; flex-direction: column; gap: 3px; }
     .speaker-tag {
       display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
-      border-radius: 6px; width: fit-content; margin-bottom: 2px;
+      border-radius: 6px; width: fit-content; margin-bottom: 3px;
     }
     .speaker-A { background: #1d4ed8; color: #fff; }
     .speaker-B { background: #0f766e; color: #fff; }
     .hl-word { color: #4ade80; text-decoration: underline; text-underline-offset: 4px; }
 
-    /* LUYỆN ĐỌC BẮN TỈA (DRILL) */
+    /* LUYỆN NGHE MÙ CHỮ */
+    .listen-big-btn {
+      width: 100%; padding: 18px 12px; border-radius: 14px;
+      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+      border: 1px solid #38bdf8; color: #fff; font-size: 16px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .listen-big-btn span { font-size: 12px; font-weight: 500; color: #bae6fd; }
+    .quiz-option {
+      width: 100%; text-align: left; padding: 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      color: #f8fafc; font-size: 14px; cursor: pointer; line-height: 1.4;
+    }
+    .quiz-option.correct { background: rgba(34,197,94,0.22); border-color: var(--green); color: #bbf7d0; font-weight: 700; }
+    .quiz-option.wrong { background: rgba(239,68,68,0.22); border-color: var(--red); color: #fecaca; }
+
+    /* LUYỆN NÓI & CHẤM THANH ĐIỆU */
     .prompt-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .prompt-tab {
       border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.25); color: #cbd5e1;
-      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .prompt-tab.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
     .prompt-tab.passed { border-color: var(--green); color: #86efac; }
 
     .btn-record {
-      width: 100%; padding: 14px; border: none; border-radius: 14px;
-      background: #2563eb; color: #fff; font-size: 15px; font-weight: 700;
+      width: 100%; padding: 13px; border: none; border-radius: 13px;
+      background: #2563eb; color: #fff; font-size: 14.5px; font-weight: 700;
       cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
     }
     .btn-record.recording { background: #dc2626; animation: pulse 1.1s infinite; }
     .btn-record:disabled { opacity: 0.6; }
 
     .grade-board {
-      background: rgba(0,0,0,0.3); border-radius: 14px; padding: 12px;
-      display: flex; flex-direction: column; gap: 10px;
+      background: rgba(0,0,0,0.32); border-radius: 13px; padding: 11px;
+      display: flex; flex-direction: column; gap: 9px;
     }
-    .char-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 6px 0; }
+    .char-grid { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; padding: 4px 0; }
     .char-chip {
       display: flex; flex-direction: column; align-items: center;
-      min-width: 44px; padding: 6px 8px; border-radius: 10px;
-      border: 1px solid transparent;
+      min-width: 42px; padding: 5px 7px; border-radius: 9px; border: 1px solid transparent;
     }
     .char-chip.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.5); color: #86efac; }
     .char-chip.error { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.75); color: #fca5a5; }
-    .char-chip .ch { font-size: 24px; font-weight: 700; }
+    .char-chip .ch { font-size: 23px; font-weight: 700; }
     .char-chip .st { font-size: 10px; margin-top: 2px; }
-    .score-pill {
-      align-self: flex-start; font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
-    }
+    .score-pill { align-self: flex-start; font-size: 12.5px; font-weight: 800; padding: 4px 9px; border-radius: 8px; }
     .score-pass { background: #166534; color: #bbf7d0; }
     .score-fail { background: #991b1b; color: #fecaca; }
     .char-notes { font-size: 12.5px; color: #fca5a5; line-height: 1.45; }
 
+    /* LUYỆN VIẾT / DỊCH CÂU */
+    .write-area {
+      width: 100%; min-height: 76px; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid #334155; background: #0f172a; color: #fef08a;
+      font-size: 18px; line-height: 1.4; outline: none; resize: none;
+    }
+    .write-area:focus { border-color: var(--accent); }
+    .word-bank { display: flex; flex-wrap: wrap; gap: 6px; }
+    .bank-chip {
+      background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35);
+      color: #bae6fd; padding: 5px 10px; border-radius: 8px; font-size: 15px;
+      font-weight: 600; cursor: pointer;
+    }
+    .bank-chip:active { background: #0284c7; color: #fff; }
+
     /* ĐÓNG VAI (ROLEPLAY) */
-    .task-list { padding-left: 18px; font-size: 13px; color: #e2e8f0; line-height: 1.5; }
+    .task-list { padding-left: 18px; font-size: 12.5px; color: #e2e8f0; line-height: 1.45; }
     .rp-thread { display: flex; flex-direction: column; gap: 8px; }
-    .rp-msg { padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; }
+    .rp-msg { padding: 9px 11px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; }
     .rp-ai { background: rgba(255,255,255,0.08); border-left: 3px solid var(--accent); }
     .rp-user { background: rgba(37,99,235,0.28); border-right: 3px solid #60a5fa; text-align: right; }
-    .rp-note { margin-top: 6px; font-size: 12px; color: #fde68a; text-align: left; }
-    .rp-input-row { display: flex; gap: 6px; margin-top: 6px; }
+    .rp-note { margin-top: 5px; font-size: 12px; color: #fde68a; text-align: left; }
+    .rp-input-row { display: flex; gap: 6px; }
     .rp-input-row input {
       flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155;
       background: #0f172a; color: #fff; font-size: 14px; outline: none;
     }
     .btn-finish {
-      width: 100%; padding: 13px; border: none; border-radius: 12px;
-      background: #16a34a; color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: #16a34a; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
     }
 
     /* THANH ĐIỀU HƯỚNG DƯỚI CÙNG */
-    .bottom-nav {
-      display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px;
-    }
+    .bottom-nav { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
     .nav-btn {
-      padding: 13px 8px; border-radius: 13px; border: 1px solid rgba(255,255,255,0.1);
-      background: var(--card); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+      padding: 12px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+      background: var(--card); color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
     .nav-btn:disabled { opacity: 0.35; }
     .nav-ask { background: #b45309; border-color: #d97706; }
 
-    /* MODAL (GIƠ TAY HỎI & SỔ ĐẦU BÀI) */
+    /* MODAL */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.68);
       display: flex; align-items: flex-end; justify-content: center; z-index: 50;
@@ -320,11 +329,11 @@
   <!-- 1. MÀN HÌNH ĐĂNG NHẬP BẢO MẬT -->
   <div id="lockScreen" class="lock-screen">
     <div class="lock-card">
-      <h1>🎓 Lớp Học Tiếng Trung</h1>
-      <p>Kết nối riêng với Cloudflare Worker và Google Drive của bạn. Thông tin chỉ lưu cục bộ trên thiết bị này.</p>
+      <h1>🎓 Lớp Học Tiếng Trung AI</h1>
+      <p>Hệ thống 4 kỹ năng Nghe – Nói – Đọc – Viết kết nối riêng với Cloudflare Worker và Google Drive của bạn.</p>
 
       <div class="field">
-        <label>Link Cloudflare Worker mới</label>
+        <label>Link Cloudflare Worker</label>
         <input id="workerUrlInput" type="url" placeholder="https://lop-hoc-tieng-trung-api.xxx.workers.dev" />
       </div>
 
@@ -356,7 +365,7 @@
     <!-- Thanh giáo viên -->
     <div class="teacher-bar">
       <div id="avatarWrap" class="avatar-wrap">
-        <svg width="42" height="42" viewBox="0 0 64 64">
+        <svg width="38" height="38" viewBox="0 0 64 64">
           <circle cx="32" cy="34" r="22" fill="#fcd34d" />
           <path d="M10 30 C12 10, 52 10, 54 30 C46 20, 18 20, 10 30 Z" fill="#1e293b" />
           <circle cx="24" cy="33" r="3" fill="#0f172a" />
@@ -368,31 +377,41 @@
         </svg>
       </div>
       <div class="teacher-info">
-        <div id="teacherStatus" class="teacher-status">Bấm "Giảng slide này" hoặc chạm trực tiếp vào chữ Hán trên bảng để nghe phát âm.</div>
+        <div id="teacherStatus" class="teacher-status">Chọn kỹ năng bên dưới hoặc bấm Giảng bài để bắt đầu.</div>
         <div class="teacher-controls">
-          <button id="playLectureBtn" class="ctrl-btn ctrl-play">▶ Giảng slide này</button>
+          <button id="playLectureBtn" class="ctrl-btn ctrl-play">▶ Giảng slide</button>
           <button id="speedBtn" class="ctrl-btn ctrl-speed">Tốc độ: 0.9x</button>
         </div>
       </div>
     </div>
 
-    <!-- Cái bảng chiếu -->
+    <!-- THANH CHUYỂN 4 KỸ NĂNG -->
+    <div class="skill-tabs">
+      <button class="skill-tab active" data-skill="read">📖 Đọc</button>
+      <button class="skill-tab" data-skill="listen">👂 Nghe</button>
+      <button class="skill-tab" data-skill="speak">🎙️ Nói</button>
+      <button class="skill-tab" data-skill="write">✍️ Viết</button>
+    </div>
+
+    <!-- CÁI BẢNG CHIẾU -->
     <div class="blackboard">
       <div class="board-header">
         <div>
-          <div id="boardType" class="board-type">SLIDE</div>
+          <div id="boardType" class="board-type">BẢNG HỌC</div>
           <div id="boardTitle" class="board-title">---</div>
         </div>
-        <div id="slideCounter" class="slide-counter">0 / 0</div>
+        <div class="header-right">
+          <div id="slideCounter" class="slide-counter">0 / 0</div>
+        </div>
       </div>
       <div id="boardBody" class="board-body"></div>
     </div>
 
     <!-- Thanh điều hướng dưới cùng -->
     <div class="bottom-nav">
-      <button id="prevBtn" class="nav-btn">◀ Trước</button>
+      <button id="prevBtn" class="nav-btn">◀ Slide trước</button>
       <button id="askOpenBtn" class="nav-btn nav-ask">✋ Giơ tay hỏi</button>
-      <button id="nextBtn" class="nav-btn">Tiếp ▶</button>
+      <button id="nextBtn" class="nav-btn">Slide tiếp ▶</button>
     </div>
   </div>
 
@@ -405,7 +424,7 @@
       </div>
       <div id="askMessages" class="modal-body">
         <div class="chalk-card" style="font-size:13px; color:#cbd5e1;">
-          Bạn có thể bấm 🎤 để hỏi bằng tiếng Việt hoặc gõ câu hỏi về từ vựng, thanh điệu, ngữ pháp đang chiếu trên bảng.
+          Bấm 🎤 để hỏi bằng tiếng Việt hoặc gõ thắc mắc về từ vựng, thanh điệu, ngữ pháp đang học.
         </div>
       </div>
       <div class="ask-row">
@@ -429,7 +448,6 @@
   </div>
 
   <script>
-    // NẾU MUỐN ĐIỀN SẴN LINK WORKER (tùy chọn), dán vào chuỗi bên dưới; để trống sẽ nhập 1 lần ở màn hình khóa
     const DEFAULT_WORKER_URL = "";
 
     const state = {
@@ -437,9 +455,22 @@
       pin: localStorage.getItem("lhtt_pin") || "",
       lesson: null,
       progress: { level: "HSK 1", completed_lessons: [], weak_tones: [], weak_vocab: [], grammar_errors: [], last_updated: "" },
+      activeSkill: "read", // 'read' | 'listen' | 'speak' | 'write'
       slideIndex: 0,
-      promptIndex: 0,
+      hidePinyin: false,
+      hideMeaning: false,
+      // Nghe mù chữ
+      listenIndex: 0,
+      listenAnswered: null,
+      // Nói & Chấm thanh điệu
+      speakPool: [],
+      speakIndex: 0,
       drillResults: {},
+      // Viết & Dịch câu
+      writePool: [],
+      writeIndex: 0,
+      writeResults: {},
+      // Hỏi đáp & Đóng vai
       askHistory: [],
       roleplayHistory: [],
       zhRate: 0.9,
@@ -447,13 +478,11 @@
       lectureToken: 0,
       mediaRecorder: null,
       audioChunks: [],
-      recordingMode: null, // 'drill' | 'roleplay'
       recordMime: "audio/webm"
     };
 
     const $ = (id) => document.getElementById(id);
 
-    // --- TIỆN ÍCH ---
     function esc(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -494,6 +523,71 @@
       return data;
     }
 
+    // --- TỔNG HỢP KHO LUYỆN TẬP TỪ TOÀN BÀI (TƯƠNG THÍCH MỌI GIÁO ÁN) ---
+    function buildSkillPools() {
+      const slides = state.lesson?.slides || [];
+      const speakList = [];
+      const writeList = [];
+
+      slides.forEach((s) => {
+        if (s.type === "vocab" && s.data?.items) {
+          s.data.items.forEach((it) => {
+            speakList.push({
+              hanzi: it.hanzi,
+              pinyin: it.pinyin,
+              vi: it.vi,
+              phonetic_trap: it.tone_tip || "",
+              grading_focus: it.tone_tip || "Soi chuẩn thanh điệu và độ bật hơi"
+            });
+            if (it.example_zh) {
+              writeList.push({
+                vi: it.example_vi,
+                reference_hanzi: it.example_zh,
+                reference_pinyin: it.example_pinyin,
+                hint_words: [it.hanzi],
+                context_vi: `Dùng từ "${it.hanzi}" (${it.vi})`
+              });
+            }
+          });
+        }
+        if (s.type === "grammar" && s.data?.examples) {
+          s.data.examples.forEach((ex) => {
+            writeList.push({
+              vi: ex.vi,
+              reference_hanzi: ex.hanzi,
+              reference_pinyin: ex.pinyin,
+              hint_words: [],
+              context_vi: s.data.formula || s.title
+            });
+          });
+        }
+        if (s.type === "drill" && s.data?.prompts) {
+          s.data.prompts.forEach((p) => {
+            speakList.push({
+              hanzi: p.hanzi,
+              pinyin: p.pinyin,
+              vi: p.vi,
+              phonetic_trap: p.phonetic_trap || "",
+              grading_focus: p.grading_focus || "Soi kỹ thanh điệu và biến điệu"
+            });
+            writeList.push({
+              vi: p.vi,
+              reference_hanzi: p.hanzi,
+              reference_pinyin: p.pinyin,
+              hint_words: [],
+              context_vi: s.title
+            });
+          });
+        }
+      });
+
+      // Đưa các câu luyện đọc chuyên sâu (drill) lên đầu danh sách Nói để luyện ngay
+      const drillsFirst = speakList.filter(x => x.hanzi.length >= 4);
+      const wordsRest = speakList.filter(x => x.hanzi.length < 4);
+      state.speakPool = [...drillsFirst, ...wordsRest];
+      state.writePool = writeList;
+    }
+
     // --- GIỌNG ĐỌC SONG NGỮ (TTS - 0 TOKEN) ---
     let cachedVoices = [];
     function loadVoices() { cachedVoices = window.speechSynthesis.getVoices() || []; }
@@ -516,12 +610,12 @@
       state.lectureToken++;
       state.isSpeakingLecture = false;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      $("playLectureBtn").textContent = "▶ Giảng slide này";
+      $("playLectureBtn").textContent = "▶ Giảng slide";
       $("playLectureBtn").className = "ctrl-btn ctrl-play";
-      setAvatarState("", "Sẵn sàng. Chạm vào chữ Hán để nghe lại hoặc chuyển slide.");
+      setAvatarState("", "Sẵn sàng. Chạm chữ Hán để nghe mẫu hoặc chọn kỹ năng phía trên.");
     }
 
-    function speakText(text, lang = "zh") {
+    function speakText(text, lang = "zh", hideLabel = false) {
       if (!text || !("speechSynthesis" in window)) return;
       stopSpeech();
       const utter = new SpeechSynthesisUtterance(text);
@@ -529,8 +623,8 @@
       utter.rate = lang === "zh" ? state.zhRate : 1.05;
       const v = pickVoice(lang);
       if (v) utter.voice = v;
-      utter.onstart = () => setAvatarState("speaking", `Đang đọc mẫu: ${text}`);
-      utter.onend = () => setAvatarState("", "Nghe xong. Bạn có thể chạm lại để luyện theo.");
+      utter.onstart = () => setAvatarState("speaking", hideLabel ? "🔊 Đang phát câu nghe..." : `Đang đọc: ${text}`);
+      utter.onend = () => setAvatarState("", "Nghe xong. Bấm lại nếu muốn nghe chậm hơn.");
       utter.onerror = () => setAvatarState("", "Sẵn sàng.");
       window.speechSynthesis.speak(utter);
     }
@@ -567,7 +661,7 @@
       nextSeg();
     }
 
-    // --- GHI ÂM NGẮN (MEDIARECORDER TƯƠNG THÍCH ANDROID & iOS) ---
+    // --- GHI ÂM NGẮN (ANDROID & iOS) ---
     function getBestAudioMime() {
       const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
       if (typeof MediaRecorder === "undefined") return "";
@@ -577,8 +671,7 @@
       return "";
     }
 
-    async function toggleAudioRecord(mode, btnEl, onFinished) {
-      // Nếu đang ghi thì dừng và gửi chấm
+    async function toggleAudioRecord(btnEl, onFinished) {
       if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
         state.mediaRecorder.stop();
         return;
@@ -590,7 +683,6 @@
         const mime = getBestAudioMime();
         state.recordMime = mime ? mime.split(";")[0] : "audio/webm";
         state.audioChunks = [];
-        state.recordingMode = mode;
 
         const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         state.mediaRecorder = mr;
@@ -614,7 +706,7 @@
 
         mr.start();
         btnEl.classList.add("recording");
-        btnEl.textContent = "⏹ Bấm để dừng & Chấm ngay";
+        btnEl.textContent = "⏹ Bấm dừng & Gửi chấm ngay";
         setAvatarState("listening", "Đang nghe bạn đọc... Nói xong bấm dừng ngay.");
       } catch (err) {
         showToast("Không mở được Micro: " + err.message, 3500);
@@ -632,13 +724,19 @@
         state.lesson = data.lesson;
         state.progress = data.progress || state.progress;
         state.slideIndex = 0;
-        state.promptIndex = 0;
+        state.listenIndex = 0;
+        state.listenAnswered = null;
+        state.speakIndex = 0;
+        state.writeIndex = 0;
         state.drillResults = {};
+        state.writeResults = {};
         state.askHistory = [];
         state.roleplayHistory = [];
+        buildSkillPools();
+
         $("lessonBadge").textContent = state.lesson.lesson_id || "BÀI";
         $("lessonName").textContent = state.lesson.title || "Lớp Học Tiếng Trung";
-        renderSlide();
+        renderActiveView();
         showToast(`Đã tải bài ${state.lesson.lesson_id}`);
       } catch (err) {
         setAvatarState("", "Lỗi tải bài: " + err.message);
@@ -646,7 +744,7 @@
       }
     }
 
-    function addWeakTone(tag) {
+    function addWeakNote(tag) {
       if (!tag || !tag.trim()) return;
       const clean = tag.trim();
       if (!state.progress.weak_tones) state.progress.weak_tones = [];
@@ -667,120 +765,272 @@
       }
     }
 
-    // --- VẼ NỘI DUNG LÊN CÁI BẢNG ---
+    // --- ĐIỀU PHỐI HIỂN THỊ 4 KỸ NĂNG ---
+    function switchSkill(skill) {
+      stopSpeech();
+      state.activeSkill = skill;
+      document.querySelectorAll(".skill-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.skill === skill);
+      });
+      renderActiveView();
+    }
+
+    function renderActiveView() {
+      stopSpeech();
+      const body = $("boardBody");
+      body.scrollTop = 0;
+
+      if (state.activeSkill === "read") renderReadMode(body);
+      else if (state.activeSkill === "listen") renderListenMode(body);
+      else if (state.activeSkill === "speak") renderSpeakMode(body);
+      else if (state.activeSkill === "write") renderWriteMode(body);
+    }
+
+    // =========================================================
+    // 1. KỸ NĂNG ĐỌC: BẢNG BÀI GIẢNG + ẨN PINYIN/NGHĨA + NÓI TẠI CHỖ
+    // =========================================================
     const TYPE_LABELS = {
-      vocab: "TỪ VỰNG CỐT LÕI",
-      grammar: "CẤU TRÚC NGỮ PHÁP",
-      dialogue: "HỘI THOẠI THỰC TẾ",
-      drill: "LUYỆN ĐỌC & SOI THANH ĐIỆU",
-      roleplay: "ĐÓNG VAI CHỐT BÀI"
+      vocab: "BÀI GIẢNG • TỪ VỰNG",
+      grammar: "BÀI GIẢNG • NGỮ PHÁP",
+      dialogue: "BÀI GIẢNG • HỘI THOẠI",
+      drill: "BÀI GIẢNG • LUYỆN ÂM",
+      roleplay: "BÀI GIẢNG • ĐÓNG VAI"
     };
 
-    function renderSlide() {
-      stopSpeech();
+    function renderReadMode(body) {
       const slides = state.lesson?.slides || [];
       const slide = slides[state.slideIndex];
       if (!slide) return;
 
-      $("boardType").textContent = TYPE_LABELS[slide.type] || slide.type;
+      $("boardType").textContent = TYPE_LABELS[slide.type] || "BÀI GIẢNG";
       $("boardTitle").textContent = slide.title || "";
-      $("slideCounter").textContent = `${state.slideIndex + 1} / ${slides.length}`;
+      $("slideCounter").textContent = `Slide ${state.slideIndex + 1}/${slides.length}`;
       $("prevBtn").disabled = state.slideIndex === 0;
       $("nextBtn").disabled = state.slideIndex >= slides.length - 1;
 
-      // Xóa lịch sử hỏi đáp khi sang slide mới để khóa trần token
       state.askHistory = [];
-      $("askMessages").innerHTML = `<div class="chalk-card" style="font-size:13px; color:#cbd5e1;">Đang hỏi về: <b>${esc(slide.title)}</b>. Bạn có thể bấm 🎤 hoặc gõ thắc mắc.</div>`;
+      $("askMessages").innerHTML = `<div class="chalk-card" style="font-size:13px; color:#cbd5e1;">Đang hỏi về: <b>${esc(slide.title)}</b>.</div>`;
 
-      const body = $("boardBody");
-      body.scrollTop = 0;
+      const pyCls = state.hidePinyin ? "pinyin masked-text" : "pinyin";
+      const viCls = state.hideMeaning ? "vi-meaning masked-text" : "vi-meaning";
 
-      if (slide.type === "vocab") renderVocab(slide, body);
-      else if (slide.type === "grammar") renderGrammar(slide, body);
-      else if (slide.type === "dialogue") renderDialogue(slide, body);
-      else if (slide.type === "drill") renderDrill(slide, body);
-      else if (slide.type === "roleplay") renderRoleplay(slide, body);
-      else body.innerHTML = `<pre style="font-size:12px;">${esc(JSON.stringify(slide.data, null, 2))}</pre>`;
-    }
-
-    function renderVocab(slide, body) {
-      const items = slide.data?.items || [];
-      body.innerHTML = items.map((it, idx) => `
-        <div class="chalk-card">
-          <div class="tap-speak" data-zh="${esc(it.hanzi)}">
-            <div class="hanzi-xl">🔊 ${esc(it.hanzi)}</div>
-            <div class="pinyin">${esc(it.pinyin)}</div>
-            <div class="vi-meaning">${esc(it.vi)}</div>
-          </div>
-          ${it.tone_tip ? `<div class="tip-box">⚠️ ${esc(it.tone_tip)}</div>` : ""}
-          ${it.example_zh ? `
-            <div class="example-box tap-speak" data-zh="${esc(it.example_zh)}">
-              <div class="hanzi-md">▶ ${esc(it.example_zh)}</div>
-              <div class="pinyin">${esc(it.example_pinyin)}</div>
-              <div class="vi-meaning" style="font-size:13px; color:#cbd5e1;">${esc(it.example_vi)}</div>
-            </div>` : ""}
+      const toggleBar = `
+        <div class="read-toggles">
+          <button id="togglePyBtn" class="toggle-pill ${state.hidePinyin ? "on" : ""}">${state.hidePinyin ? "👁️ Hiện Pinyin" : "🙈 Ẩn Pinyin (Luyện đọc chữ Hán)"}</button>
+          <button id="toggleViBtn" class="toggle-pill ${state.hideMeaning ? "on" : ""}">${state.hideMeaning ? "👁️ Hiện Nghĩa" : "🙈 Ẩn Nghĩa Việt"}</button>
         </div>
-      `).join("");
-      bindTapSpeak(body);
-    }
-
-    function renderGrammar(slide, body) {
-      const d = slide.data || {};
-      const examples = (d.examples || []).map(ex => `
-        <div class="chalk-card tap-speak" data-zh="${esc(ex.hanzi)}">
-          <div class="hanzi-lg">🔊 ${esc(ex.hanzi)}</div>
-          <div class="pinyin">${esc(ex.pinyin)}</div>
-          <div class="vi-meaning">${esc(ex.vi)}</div>
-        </div>
-      `).join("");
-
-      body.innerHTML = `
-        <div class="formula-box">${esc(d.formula)}</div>
-        <div class="chalk-card" style="font-size:14px; line-height:1.5;">${esc(d.explanation_vi)}</div>
-        ${d.viet_trap ? `<div class="trap-box">🚫 <b>Bẫy người Việt hay mắc:</b> ${esc(d.viet_trap)}</div>` : ""}
-        ${examples}
       `;
+
+      let contentHtml = "";
+      if (slide.type === "vocab") {
+        contentHtml = (slide.data?.items || []).map((it) => `
+          <div class="chalk-card">
+            <div class="card-top-row">
+              <div class="tap-speak" data-zh="${esc(it.hanzi)}">
+                <div class="hanzi-xl">🔊 ${esc(it.hanzi)}</div>
+                <div class="${pyCls}">${esc(it.pinyin)}</div>
+                <div class="${viCls}">${esc(it.vi)}</div>
+              </div>
+              <button class="mini-mic-btn jump-speak" data-zh="${esc(it.hanzi)}">🎙️ Thử đọc</button>
+            </div>
+            ${it.tone_tip ? `<div class="tip-box">⚠️ ${esc(it.tone_tip)}</div>` : ""}
+            ${it.example_zh ? `
+              <div class="example-box card-top-row">
+                <div class="tap-speak" data-zh="${esc(it.example_zh)}">
+                  <div class="hanzi-md">▶ ${esc(it.example_zh)}</div>
+                  <div class="${pyCls}">${esc(it.example_pinyin)}</div>
+                  <div class="${viCls}" style="font-size:13px; color:#cbd5e1;">${esc(it.example_vi)}</div>
+                </div>
+                <button class="mini-mic-btn jump-speak" data-zh="${esc(it.example_zh)}">🎙️ Đọc câu</button>
+              </div>` : ""}
+          </div>
+        `).join("");
+      } else if (slide.type === "grammar") {
+        const d = slide.data || {};
+        const examples = (d.examples || []).map(ex => `
+          <div class="chalk-card card-top-row">
+            <div class="tap-speak" data-zh="${esc(ex.hanzi)}">
+              <div class="hanzi-lg">🔊 ${esc(ex.hanzi)}</div>
+              <div class="${pyCls}">${esc(ex.pinyin)}</div>
+              <div class="${viCls}">${esc(ex.vi)}</div>
+            </div>
+            <button class="mini-mic-btn jump-speak" data-zh="${esc(ex.hanzi)}">🎙️ Đọc câu</button>
+          </div>
+        `).join("");
+        contentHtml = `
+          <div class="formula-box">${esc(d.formula)}</div>
+          <div class="chalk-card" style="font-size:13.5px; line-height:1.5;">${esc(d.explanation_vi)}</div>
+          ${d.viet_trap ? `<div class="trap-box">🚫 <b>Bẫy người Việt hay mắc:</b> ${esc(d.viet_trap)}</div>` : ""}
+          ${examples}
+        `;
+      } else if (slide.type === "dialogue") {
+        const d = slide.data || {};
+        contentHtml = (d.context_vi ? `<div class="tip-box" style="margin-top:0;">📍 ${esc(d.context_vi)}</div>` : "") +
+          (d.lines || []).map(line => {
+            let hanziHtml = esc(line.hanzi);
+            (line.highlight_words || []).forEach(w => {
+              const ew = esc(w);
+              hanziHtml = hanziHtml.replaceAll(ew, `<span class="hl-word">${ew}</span>`);
+            });
+            const spClass = line.speaker === "B" ? "speaker-B" : "speaker-A";
+            return `
+              <div class="chalk-card card-top-row">
+                <div class="tap-speak" data-zh="${esc(line.hanzi)}">
+                  <span class="speaker-tag ${spClass}">Người ${esc(line.speaker)} 🔊</span>
+                  <div class="hanzi-lg">${hanziHtml}</div>
+                  <div class="${pyCls}">${esc(line.pinyin)}</div>
+                  <div class="${viCls}" style="font-size:13px; color:#cbd5e1;">${esc(line.vi)}</div>
+                </div>
+                <button class="mini-mic-btn jump-speak" data-zh="${esc(line.hanzi)}">🎙️ Đọc vai</button>
+              </div>
+            `;
+          }).join("");
+      } else if (slide.type === "drill") {
+        contentHtml = (slide.data?.prompts || []).map((p, idx) => `
+          <div class="chalk-card card-top-row">
+            <div class="tap-speak" data-zh="${esc(p.hanzi)}">
+              <div style="font-size:11px; color:#6ee7b7; font-weight:700;">CÂU LUYỆN ${idx + 1}</div>
+              <div class="hanzi-lg">🔊 ${esc(p.hanzi)}</div>
+              <div class="${pyCls}">${esc(p.pinyin)}</div>
+              <div class="${viCls}">${esc(p.vi)}</div>
+              ${p.phonetic_trap ? `<div class="tip-box">🎯 ${esc(p.phonetic_trap)}</div>` : ""}
+            </div>
+            <button class="mini-mic-btn jump-speak" data-zh="${esc(p.hanzi)}">🎙️ Chấm âm</button>
+          </div>
+        `).join("");
+      } else if (slide.type === "roleplay") {
+        const d = slide.data || {};
+        const tasks = (d.user_tasks || []).map(t => `<li>${esc(t)}</li>`).join("");
+        contentHtml = `
+          <div class="chalk-card" style="font-size:13.5px; line-height:1.5;">
+            <div style="color:#6ee7b7; font-weight:700; margin-bottom:6px;">🎭 ${esc(d.scenario_vi)}</div>
+            <ul class="task-list">${tasks}</ul>
+          </div>
+          <button id="goRoleplayBtn" class="btn-primary">🎙️ Vào phòng đối thoại AI chốt bài</button>
+        `;
+      }
+
+      body.innerHTML = toggleBar + contentHtml;
       bindTapSpeak(body);
+
+      $("togglePyBtn").onclick = () => { state.hidePinyin = !state.hidePinyin; renderReadMode(body); };
+      $("toggleViBtn").onclick = () => { state.hideMeaning = !state.hideMeaning; renderReadMode(body); };
+
+      body.querySelectorAll(".jump-speak").forEach(btn => {
+        btn.onclick = () => {
+          const target = btn.dataset.zh;
+          const foundIdx = state.speakPool.findIndex(x => x.hanzi === target);
+          if (foundIdx >= 0) {
+            state.speakIndex = foundIdx;
+          } else {
+            state.speakPool.unshift({ hanzi: target, pinyin: "", vi: "", grading_focus: "Kiểm tra thanh điệu và bật hơi chuẩn" });
+            state.speakIndex = 0;
+          }
+          switchSkill("speak");
+        };
+      });
+
+      if ($("goRoleplayBtn")) {
+        $("goRoleplayBtn").onclick = () => switchSkill("speak");
+      }
     }
 
-    function renderDialogue(slide, body) {
-      const d = slide.data || {};
-      const linesHtml = (d.lines || []).map(line => {
-        let hanziHtml = esc(line.hanzi);
-        (line.highlight_words || []).forEach(w => {
-          const ew = esc(w);
-          hanziHtml = hanziHtml.replaceAll(ew, `<span class="hl-word">${ew}</span>`);
-        });
-        const spClass = line.speaker === "B" ? "speaker-B" : "speaker-A";
-        return `
-          <div class="chalk-card dialogue-line tap-speak" data-zh="${esc(line.hanzi)}">
-            <span class="speaker-tag ${spClass}">Người ${esc(line.speaker)} 🔊</span>
-            <div class="hanzi-lg">${hanziHtml}</div>
-            <div class="pinyin">${esc(line.pinyin)}</div>
-            <div class="vi-meaning" style="font-size:13.5px; color:#cbd5e1;">${esc(line.vi)}</div>
-          </div>
-        `;
+    // =========================================================
+    // 2. KỸ NĂNG NGHE: NGHE MÙ CHỮ & CHỌN ĐÚNG NGHĨA / CHỮ HÁN
+    // =========================================================
+    function renderListenMode(body) {
+      const pool = state.writePool.length ? state.writePool : state.speakPool;
+      if (!pool.length) { body.innerHTML = `<div class="chalk-card">Chưa có dữ liệu luyện nghe.</div>`; return; }
+
+      if (state.listenIndex >= pool.length) state.listenIndex = 0;
+      const current = pool[state.listenIndex];
+      const targetZh = current.reference_hanzi || current.hanzi;
+      const targetPy = current.reference_pinyin || current.pinyin;
+      const targetVi = current.vi;
+
+      $("boardType").textContent = "KỸ NĂNG NGHE • PHẢN XẠ TAI NGHE";
+      $("boardTitle").textContent = "Nghe tiếng Trung (ẩn chữ) & Chọn nghĩa đúng";
+      $("slideCounter").textContent = `Câu ${state.listenIndex + 1}/${pool.length}`;
+      $("prevBtn").disabled = state.listenIndex === 0;
+      $("nextBtn").disabled = state.listenIndex >= pool.length - 1;
+
+      // Tạo 3 đáp án (1 đúng + 2 nhiễu ổn định theo chỉ số)
+      const others = pool.filter((_, idx) => idx !== state.listenIndex);
+      const d1 = others[state.listenIndex % Math.max(1, others.length)];
+      const d2 = others[(state.listenIndex + 1) % Math.max(1, others.length)];
+      const rawOpts = [
+        { vi: targetVi, zh: targetZh, py: targetPy, isCorrect: true },
+        d1 ? { vi: d1.vi, zh: d1.reference_hanzi || d1.hanzi, py: d1.reference_pinyin || d1.pinyin, isCorrect: false } : null,
+        d2 && d2 !== d1 ? { vi: d2.vi, zh: d2.reference_hanzi || d2.hanzi, py: d2.reference_pinyin || d2.pinyin, isCorrect: false } : null
+      ].filter(Boolean);
+
+      // Xáo trộn cố định theo listenIndex để không nhảy khi bấm lại
+      const options = rawOpts.map((o, i) => ({ o, sort: (i + state.listenIndex) % rawOpts.length }))
+        .sort((a, b) => a.sort - b.sort)
+        .map(x => x.o);
+
+      const optsHtml = options.map((opt, idx) => {
+        let cls = "quiz-option";
+        if (state.listenAnswered !== null) {
+          if (opt.isCorrect) cls += " correct";
+          else if (state.listenAnswered === idx) cls += " wrong";
+        }
+        return `<button class="${cls}" data-oidx="${idx}">${idx + 1}. ${esc(opt.vi)}</button>`;
       }).join("");
 
+      const revealHtml = state.listenAnswered !== null ? `
+        <div class="chalk-card tap-speak" data-zh="${esc(targetZh)}">
+          <div style="font-size:11.5px; color:#6ee7b7; font-weight:700;">ĐÁP ÁN TRÊN BẢNG (Chạm để nghe lại):</div>
+          <div class="hanzi-xl">🔊 ${esc(targetZh)}</div>
+          <div class="pinyin">${esc(targetPy)}</div>
+          <div class="vi-meaning">${esc(targetVi)}</div>
+        </div>
+      ` : "";
+
       body.innerHTML = `
-        ${d.context_vi ? `<div class="tip-box" style="margin-top:0;">📍 ${esc(d.context_vi)}</div>` : ""}
-        ${linesHtml}
+        <button id="listenPlayBtn" class="listen-big-btn">
+          🔊 Bấm để nghe câu tiếng Trung
+          <span>Tập trung nghe thanh điệu trước khi nhìn chữ</span>
+        </button>
+        <div style="display:flex; flex-direction:column; gap:8px;">${optsHtml}</div>
+        ${revealHtml}
       `;
+
+      $("listenPlayBtn").onclick = () => speakText(targetZh, "zh", true);
+      body.querySelectorAll(".quiz-option").forEach(btn => {
+        btn.onclick = () => {
+          const chosen = Number(btn.dataset.oidx);
+          state.listenAnswered = chosen;
+          const ok = options[chosen]?.isCorrect;
+          setAvatarState("", ok ? "Chính xác! Tai nghe thanh điệu rất tốt." : "Chưa đúng rồi, nghe lại câu mẫu bên dưới nhé.");
+          renderListenMode(body);
+        };
+      });
       bindTapSpeak(body);
     }
 
-    function renderDrill(slide, body) {
-      const prompts = slide.data?.prompts || [];
-      if (state.promptIndex >= prompts.length) state.promptIndex = 0;
-      const p = prompts[state.promptIndex];
-      const key = `${slide.id}_${state.promptIndex}`;
+    // =========================================================
+    // 3. KỸ NĂNG NÓI: SOI THANH ĐIỆU TỪNG CHỮ + ĐỐI THOẠI AI
+    // =========================================================
+    function renderSpeakMode(body) {
+      const pool = state.speakPool;
+      const roleplaySlide = (state.lesson?.slides || []).find(s => s.type === "roleplay");
+
+      $("boardType").textContent = "KỸ NĂNG NÓI • AI SOI THANH ĐIỆU & ĐỐI THOẠI";
+      $("boardTitle").textContent = "Luyện phát âm chuẩn Bắc Kinh & Phản xạ nói";
+      $("slideCounter").textContent = `${state.speakIndex + 1}/${pool.length}`;
+      $("prevBtn").disabled = state.speakIndex === 0;
+      $("nextBtn").disabled = state.speakIndex >= pool.length - 1;
+
+      const p = pool[state.speakIndex] || { hanzi: "你好", pinyin: "nǐ hǎo", vi: "Xin chào" };
+      const key = `sp_${state.speakIndex}_${p.hanzi}`;
       const res = state.drillResults[key];
 
-      const tabsHtml = prompts.map((_, idx) => {
-        const k = `${slide.id}_${idx}`;
+      const tabsHtml = pool.map((item, idx) => {
+        const k = `sp_${idx}_${item.hanzi}`;
         const passed = state.drillResults[k]?.is_pass ? "passed" : "";
-        const active = idx === state.promptIndex ? "active" : "";
-        return `<button class="prompt-tab ${active} ${passed}" data-pidx="${idx}">Câu ${idx + 1}${passed ? " ✓" : ""}</button>`;
+        const active = idx === state.speakIndex ? "active" : "";
+        return `<button class="prompt-tab ${active} ${passed}" data-sidx="${idx}">${idx + 1}. ${esc(item.hanzi.slice(0, 4))}${passed ? " ✓" : ""}</button>`;
       }).join("");
 
       let gradeHtml = "";
@@ -803,9 +1053,46 @@
               <span style="font-size:12px; color:#94a3b8;">Nghe giống: ${esc(res.heard_hanzi)}</span>
             </div>
             <div class="char-grid">${charsHtml}</div>
-            <div style="font-size:13.5px; line-height:1.45;">${esc(res.feedback_vi)}</div>
+            <div style="font-size:13px; line-height:1.45;">${esc(res.feedback_vi)}</div>
             ${errNotes ? `<div class="char-notes">${errNotes}</div>` : ""}
             ${res.tip_vi ? `<div class="tip-box" style="margin-top:0;">💡 ${esc(res.tip_vi)}</div>` : ""}
+          </div>
+        `;
+      }
+
+      // Khung đối thoại AI nối tiếp ngay bên dưới phần luyện đọc
+      let roleplayHtml = "";
+      if (roleplaySlide) {
+        const d = roleplaySlide.data || {};
+        if (!state.roleplayHistory.length && d.opening_zh) {
+          state.roleplayHistory.push({ role: "ai", hanzi: d.opening_zh, pinyin: d.opening_pinyin, vi: d.opening_vi });
+        }
+        const threadHtml = state.roleplayHistory.map(m => {
+          if (m.role === "ai") {
+            return `
+              <div class="rp-msg rp-ai tap-speak" data-zh="${esc(m.hanzi)}">
+                <div class="hanzi-md">🔊 ${esc(m.hanzi)}</div>
+                <div class="pinyin">${esc(m.pinyin)}</div>
+                <div style="font-size:12px; color:#cbd5e1;">${esc(m.vi)}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="rp-msg rp-user">
+              <div style="font-size:14.5px; font-weight:600;">${esc(m.text)}</div>
+              ${m.note ? `<div class="rp-note">📝 ${esc(m.note)}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+
+        roleplayHtml = `
+          <div style="margin-top:6px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.2);">
+            <div style="font-size:12px; color:#6ee7b7; font-weight:700; margin-bottom:6px;">🎭 ĐỐI THOẠI THỰC TẾ VỚI AI (${esc(d.ai_role)})</div>
+            <div class="rp-thread">${threadHtml}</div>
+            <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+              <button id="rpRecBtn" class="btn-record" style="background:#0f766e;">🎙️ Nói tiếng Trung đối đáp với AI</button>
+              <button id="finishLessonBtn" class="btn-finish">✅ Chốt bài ${esc(state.lesson.lesson_id)} & Lưu Sổ đầu bài</button>
+            </div>
           </div>
         `;
       }
@@ -813,26 +1100,27 @@
       body.innerHTML = `
         <div class="prompt-tabs">${tabsHtml}</div>
         <div class="chalk-card tap-speak" data-zh="${esc(p.hanzi)}">
-          <div style="font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Chạm vào câu để nghe mẫu trước khi đọc:</div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:3px;">Chạm vào chữ để nghe mẫu trước khi đọc:</div>
           <div class="hanzi-xl">🔊 ${esc(p.hanzi)}</div>
           <div class="pinyin">${esc(p.pinyin)}</div>
           <div class="vi-meaning">${esc(p.vi)}</div>
-          ${p.phonetic_trap ? `<div class="tip-box">🎯 Bẫy phát âm: ${esc(p.phonetic_trap)}</div>` : ""}
+          ${p.phonetic_trap ? `<div class="tip-box">🎯 ${esc(p.phonetic_trap)}</div>` : ""}
         </div>
-        <button id="drillRecBtn" class="btn-record">🎤 Bấm để đọc & Soi thanh điệu</button>
+        <button id="drillRecBtn" class="btn-record">🎤 Bấm đọc & Soi thanh điệu từng chữ</button>
         ${gradeHtml}
+        ${roleplayHtml}
       `;
 
       bindTapSpeak(body);
       body.querySelectorAll(".prompt-tab").forEach(btn => {
-        btn.onclick = () => { state.promptIndex = Number(btn.dataset.pidx); renderDrill(slide, body); };
+        btn.onclick = () => { state.speakIndex = Number(btn.dataset.sidx); renderSpeakMode(body); };
       });
 
       const recBtn = $("drillRecBtn");
       recBtn.onclick = () => {
-        toggleAudioRecord("drill", recBtn, async (audio_base64, mime_type) => {
+        toggleAudioRecord(recBtn, async (audio_base64, mime_type) => {
           recBtn.disabled = true;
-          recBtn.textContent = "⏳ Giáo viên đang soi từng âm tiết...";
+          recBtn.textContent = "⏳ AI đang soi từng âm tiết...";
           setAvatarState("thinking", "Đang phân tích thanh điệu và luồng hơi...");
           try {
             const resp = await callWorker({
@@ -844,125 +1132,165 @@
               mime_type
             });
             state.drillResults[key] = resp.result;
-            if (resp.result?.weak_tone_tag) addWeakTone(resp.result.weak_tone_tag);
-            setAvatarState("", resp.result?.is_pass ? "Tốt lắm! Chuyển sang câu tiếp theo nhé." : "Xem chữ tô đỏ trên bảng và đọc lại 1 lần nữa.");
-            renderDrill(slide, body);
+            if (resp.result?.weak_tone_tag) addWeakNote(resp.result.weak_tone_tag);
+            setAvatarState("", resp.result?.is_pass ? "Chuẩn rồi! Chuyển sang câu tiếp theo nhé." : "Xem chữ tô đỏ trên bảng và đọc lại 1 lần nữa.");
+            renderSpeakMode(body);
           } catch (err) {
             setAvatarState("", "Lỗi chấm âm: " + err.message);
             showToast(err.message, 3500);
-            renderDrill(slide, body);
+            renderSpeakMode(body);
           }
         });
       };
-    }
 
-    function renderRoleplay(slide, body) {
-      const d = slide.data || {};
-      if (!state.roleplayHistory.length && d.opening_zh) {
-        state.roleplayHistory.push({
-          role: "ai",
-          hanzi: d.opening_zh,
-          pinyin: d.opening_pinyin,
-          vi: d.opening_vi
-        });
+      if ($("rpRecBtn")) {
+        const d = roleplaySlide.data || {};
+        const rpRecBtn = $("rpRecBtn");
+        rpRecBtn.onclick = () => {
+          toggleAudioRecord(rpRecBtn, async (audio_base64, mime_type) => {
+            rpRecBtn.disabled = true;
+            rpRecBtn.textContent = "⏳ Đối tác đang nghe...";
+            setAvatarState("thinking", "AI đang nghe và phản hồi...");
+            try {
+              const hist = state.roleplayHistory.slice(-6).map(m => ({
+                role: m.role,
+                text: m.role === "ai" ? m.hanzi : m.text
+              }));
+              const resp = await callWorker({
+                action: "roleplay",
+                scenario_vi: d.scenario_vi,
+                ai_role: d.ai_role,
+                user_role: d.user_role,
+                user_tasks: d.user_tasks,
+                history: hist,
+                audio_base64,
+                mime_type
+              });
+              const r = resp.result;
+              state.roleplayHistory.push({ role: "user", text: r.user_said_hanzi || "(Ghi âm)", note: r.pronun_note_vi || "" });
+              state.roleplayHistory.push({ role: "ai", hanzi: r.reply_hanzi, pinyin: r.reply_pinyin, vi: r.reply_vi });
+              if (r.weak_tag) addWeakNote(r.weak_tag);
+              renderSpeakMode(body);
+              body.scrollTop = body.scrollHeight;
+              speakText(r.reply_hanzi, "zh");
+            } catch (err) {
+              setAvatarState("", "Lỗi đối thoại: " + err.message);
+              showToast(err.message, 3500);
+              renderSpeakMode(body);
+            }
+          });
+        };
       }
 
-      const tasksHtml = (d.user_tasks || []).map(t => `<li>${esc(t)}</li>`).join("");
-      const threadHtml = state.roleplayHistory.map(m => {
-        if (m.role === "ai") {
-          return `
-            <div class="rp-msg rp-ai tap-speak" data-zh="${esc(m.hanzi)}">
-              <div class="hanzi-md">🔊 ${esc(m.hanzi)}</div>
-              <div class="pinyin">${esc(m.pinyin)}</div>
-              <div style="font-size:12.5px; color:#cbd5e1; margin-top:2px;">${esc(m.vi)}</div>
+      if ($("finishLessonBtn")) {
+        $("finishLessonBtn").onclick = async () => {
+          const lid = state.lesson.lesson_id;
+          if (!state.progress.completed_lessons) state.progress.completed_lessons = [];
+          if (lid && !state.progress.completed_lessons.includes(lid)) {
+            state.progress.completed_lessons.push(lid);
+          }
+          await saveProgressToDrive(false);
+        };
+      }
+    }
+
+    // =========================================================
+    // 4. KỸ NĂNG VIẾT: DỊCH CÂU & GHÉP CHỮ HÁN CÓ AI SỬA LỖI
+    // =========================================================
+    function renderWriteMode(body) {
+      const pool = state.writePool;
+      if (!pool.length) { body.innerHTML = `<div class="chalk-card">Chưa có câu luyện viết trong bài này.</div>`; return; }
+
+      if (state.writeIndex >= pool.length) state.writeIndex = 0;
+      const w = pool[state.writeIndex];
+      const key = `wr_${state.writeIndex}`;
+      const res = state.writeResults[key];
+
+      $("boardType").textContent = "KỸ NĂNG VIẾT • ĐẶT CÂU & DỊCH VIỆT-TRUNG";
+      $("boardTitle").textContent = "Viết tiếng Trung theo nghĩa & AI sửa tự nhiên";
+      $("slideCounter").textContent = `Câu ${state.writeIndex + 1}/${pool.length}`;
+      $("prevBtn").disabled = state.writeIndex === 0;
+      $("nextBtn").disabled = state.writeIndex >= pool.length - 1;
+
+      // Tạo ngân hàng chữ Hán gợi ý từ câu mẫu (tách từng chữ đơn để bấm ghép nhanh nếu chưa bật bộ gõ)
+      const chars = Array.from(new Set(w.reference_hanzi.replace(/[，。！？、\s,.!?]/g, "").split("")));
+      const shuffledChars = chars.map((c, i) => ({ c, s: (i * 3 + state.writeIndex) % Math.max(1, chars.length) }))
+        .sort((a, b) => a.s - b.s)
+        .map(x => x.c);
+
+      const bankHtml = shuffledChars.map(c => `<button type="button" class="bank-chip" data-ch="${esc(c)}">${esc(c)}</button>`).join("");
+
+      let resultHtml = "";
+      if (res) {
+        resultHtml = `
+          <div class="grade-board">
+            <span class="score-pill ${res.is_pass ? "score-pass" : "score-fail"}">${res.score}/100 • ${res.is_pass ? "TỰ NHIÊN & CHUẨN" : "CẦN CHỈNH LẠI"}</span>
+            <div class="tap-speak" data-zh="${esc(res.corrected_hanzi)}">
+              <div style="font-size:11px; color:#6ee7b7; font-weight:700;">CÂU CHUẨN BẢN XỨ (Chạm để nghe):</div>
+              <div class="hanzi-lg">🔊 ${esc(res.corrected_hanzi)}</div>
+              <div class="pinyin">${esc(res.corrected_pinyin)}</div>
             </div>
-          `;
-        }
-        return `
-          <div class="rp-msg rp-user">
-            <div style="font-size:15px; font-weight:600;">${esc(m.text)}</div>
-            ${m.note ? `<div class="rp-note">📝 ${esc(m.note)}</div>` : ""}
+            <div style="font-size:13px; line-height:1.45;">${esc(res.feedback_vi)}</div>
+            ${res.tip_vi ? `<div class="tip-box" style="margin-top:0;">💡 ${esc(res.tip_vi)}</div>` : ""}
           </div>
         `;
-      }).join("");
+      }
 
       body.innerHTML = `
-        <div class="chalk-card" style="font-size:13px; line-height:1.5;">
-          <div style="color:#6ee7b7; font-weight:700; margin-bottom:4px;">🎭 ${esc(d.scenario_vi)}</div>
-          <ul class="task-list">${tasksHtml}</ul>
+        <div class="chalk-card">
+          <div style="font-size:11.5px; color:#6ee7b7; font-weight:700;">YÊU CẦU VIẾT SANG TIẾNG TRUNG:</div>
+          <div style="font-size:17px; font-weight:700; color:#fff; margin-top:4px; line-height:1.45;">"${esc(w.vi)}"</div>
+          <div style="font-size:12px; color:#94a3b8; margin-top:4px;">Ngữ cảnh: ${esc(w.context_vi)}</div>
         </div>
-        <div class="rp-thread">${threadHtml}</div>
-        <button id="rpRecBtn" class="btn-record">🎤 Bấm nói tiếng Trung đáp lại</button>
-        <div class="rp-input-row">
-          <input id="rpTextInput" type="text" placeholder="Hoặc gõ tiếng Trung / Pinyin..." />
-          <button id="rpSendBtn" class="ctrl-btn ctrl-play">Gửi</button>
+
+        <div>
+          <div style="font-size:11.5px; color:#94a3b8; margin-bottom:5px;">Gõ bằng bàn phím tiếng Trung hoặc bấm các chữ gợi ý bên dưới để ghép câu:</div>
+          <div class="word-bank">${bankHtml}</div>
         </div>
-        <button id="finishLessonBtn" class="btn-finish">✅ Hoàn thành bài ${esc(state.lesson.lesson_id)} & Lưu Sổ đầu bài</button>
+
+        <textarea id="writeInput" class="write-area" placeholder="Nhập câu tiếng Trung của bạn tại đây...">${esc(res?._userText || "")}</textarea>
+
+        <div style="display:flex; gap:8px;">
+          <button id="clearWriteBtn" class="nav-btn" style="flex:0.4;">Xóa</button>
+          <button id="submitWriteBtn" class="btn-primary" style="flex:1;">✍️ Gửi AI chấm & Sửa câu</button>
+        </div>
+
+        ${resultHtml}
       `;
 
       bindTapSpeak(body);
+      const inputEl = $("writeInput");
+      body.querySelectorAll(".bank-chip").forEach(btn => {
+        btn.onclick = () => { inputEl.value += btn.dataset.ch; inputEl.focus(); };
+      });
+      $("clearWriteBtn").onclick = () => { inputEl.value = ""; inputEl.focus(); };
 
-      async function sendRoleplayTurn(payloadExtra) {
-        setAvatarState("thinking", "Đối tác đang nghe và phản hồi...");
+      $("submitWriteBtn").onclick = async () => {
+        const txt = inputEl.value.trim();
+        if (!txt) { showToast("Hãy nhập hoặc ghép câu tiếng Trung trước."); return; }
+        const btn = $("submitWriteBtn");
+        btn.disabled = true;
+        btn.textContent = "⏳ Giáo viên đang chấm bài viết...";
+        setAvatarState("thinking", "Đang kiểm tra ngữ pháp và độ tự nhiên...");
         try {
-          const hist = state.roleplayHistory.slice(-6).map(m => ({
-            role: m.role,
-            text: m.role === "ai" ? m.hanzi : m.text
-          }));
           const resp = await callWorker({
-            action: "roleplay",
-            scenario_vi: d.scenario_vi,
-            ai_role: d.ai_role,
-            user_role: d.user_role,
-            user_tasks: d.user_tasks,
-            history: hist,
-            ...payloadExtra
+            action: "grade_writing",
+            prompt_vi: w.vi,
+            reference_hanzi: w.reference_hanzi,
+            context_vi: w.context_vi,
+            user_written: txt
           });
-          const r = resp.result;
-          state.roleplayHistory.push({
-            role: "user",
-            text: r.user_said_hanzi || payloadExtra.user_text || "(Ghi âm)",
-            note: r.pronun_note_vi || ""
-          });
-          state.roleplayHistory.push({
-            role: "ai",
-            hanzi: r.reply_hanzi,
-            pinyin: r.reply_pinyin,
-            vi: r.reply_vi
-          });
-          if (r.weak_tag) addWeakTone(r.weak_tag);
-          renderRoleplay(slide, body);
-          body.scrollTop = body.scrollHeight;
-          speakText(r.reply_hanzi, "zh");
+          resp.result._userText = txt;
+          state.writeResults[key] = resp.result;
+          if (resp.result?.weak_tag) addWeakNote(resp.result.weak_tag);
+          setAvatarState("", resp.result?.is_pass ? "Viết rất tự nhiên! Bấm nghe câu chuẩn bên dưới." : "Xem góp ý sửa lỗi dùng từ bên dưới nhé.");
+          renderWriteMode(body);
         } catch (err) {
-          setAvatarState("", "Lỗi hội thoại: " + err.message);
+          setAvatarState("", "Lỗi chấm viết: " + err.message);
           showToast(err.message, 3500);
+          btn.disabled = false;
+          btn.textContent = "✍️ Gửi AI chấm & Sửa câu";
         }
-      }
-
-      const rpRecBtn = $("rpRecBtn");
-      rpRecBtn.onclick = () => {
-        toggleAudioRecord("roleplay", rpRecBtn, (audio_base64, mime_type) => {
-          rpRecBtn.disabled = true;
-          rpRecBtn.textContent = "⏳ Đang gửi câu trả lời...";
-          sendRoleplayTurn({ audio_base64, mime_type });
-        });
-      };
-
-      $("rpSendBtn").onclick = () => {
-        const txt = $("rpTextInput").value.trim();
-        if (!txt) return;
-        $("rpTextInput").value = "";
-        sendRoleplayTurn({ user_text: txt });
-      };
-
-      $("finishLessonBtn").onclick = async () => {
-        const lid = state.lesson.lesson_id;
-        if (!state.progress.completed_lessons) state.progress.completed_lessons = [];
-        if (lid && !state.progress.completed_lessons.includes(lid)) {
-          state.progress.completed_lessons.push(lid);
-        }
-        await saveProgressToDrive(false);
       };
     }
 
@@ -1009,7 +1337,6 @@
       }
     }
 
-    // Nhận diện giọng nói tiếng Việt nhanh khi Giơ tay hỏi
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let askRec = null;
     if (SR) {
@@ -1034,7 +1361,7 @@
               <span>⚠️ ${esc(t)}</span>
               <button class="del-x" data-idx="${i}" title="Xóa khi đã sửa xong">✕</button>
             </div>`).join("")
-        : `<div style="font-size:13px; color:#94a3b8;">Chưa ghi nhận lỗi phát âm nào.</div>`;
+        : `<div style="font-size:13px; color:#94a3b8;">Chưa ghi nhận lỗi nào.</div>`;
 
       $("notebookBody").innerHTML = `
         <div class="chalk-card" style="font-size:13.5px;">
@@ -1042,7 +1369,7 @@
           <div style="margin-top:4px;"><b>Bài đã học xong:</b> ${esc(done)}</div>
           <div style="margin-top:4px; font-size:12px; color:#94a3b8;">Cập nhật gần nhất: ${esc(p.last_updated || "Chưa lưu")}</div>
         </div>
-        <div style="font-size:13px; font-weight:700; color:#fde68a;">Lỗi thanh điệu / phát âm cần phụ đạo:</div>
+        <div style="font-size:13px; font-weight:700; color:#fde68a;">Lỗi phát âm & ngữ pháp cần phụ đạo:</div>
         ${tonesHtml}
       `;
 
@@ -1055,15 +1382,31 @@
     }
 
     // --- SỰ KIỆN GIAO DIỆN ---
+    document.querySelectorAll(".skill-tab").forEach(btn => {
+      btn.onclick = () => switchSkill(btn.dataset.skill);
+    });
+
     $("playLectureBtn").onclick = playCurrentLecture;
     $("speedBtn").onclick = () => {
       state.zhRate = state.zhRate === 0.9 ? 0.72 : (state.zhRate === 0.72 ? 1.05 : 0.9);
       $("speedBtn").textContent = `Tốc độ: ${state.zhRate}x`;
     };
-    $("prevBtn").onclick = () => { if (state.slideIndex > 0) { state.slideIndex--; state.promptIndex = 0; renderSlide(); } };
-    $("nextBtn").onclick = () => { if (state.slideIndex < (state.lesson?.slides?.length || 1) - 1) { state.slideIndex++; state.promptIndex = 0; renderSlide(); } };
-    $("refreshBtn").onclick = loadClassroomData;
 
+    $("prevBtn").onclick = () => {
+      if (state.activeSkill === "read" && state.slideIndex > 0) { state.slideIndex--; renderActiveView(); }
+      else if (state.activeSkill === "listen" && state.listenIndex > 0) { state.listenIndex--; state.listenAnswered = null; renderActiveView(); }
+      else if (state.activeSkill === "speak" && state.speakIndex > 0) { state.speakIndex--; renderActiveView(); }
+      else if (state.activeSkill === "write" && state.writeIndex > 0) { state.writeIndex--; renderActiveView(); }
+    };
+
+    $("nextBtn").onclick = () => {
+      if (state.activeSkill === "read" && state.slideIndex < (state.lesson?.slides?.length || 1) - 1) { state.slideIndex++; renderActiveView(); }
+      else if (state.activeSkill === "listen" && state.listenIndex < (state.writePool.length || state.speakPool.length) - 1) { state.listenIndex++; state.listenAnswered = null; renderActiveView(); }
+      else if (state.activeSkill === "speak" && state.speakIndex < state.speakPool.length - 1) { state.speakIndex++; renderActiveView(); }
+      else if (state.activeSkill === "write" && state.writeIndex < state.writePool.length - 1) { state.writeIndex++; renderActiveView(); }
+    };
+
+    $("refreshBtn").onclick = loadClassroomData;
     $("askOpenBtn").onclick = () => { stopSpeech(); $("askModal").classList.remove("hidden"); };
     $("askCloseBtn").onclick = () => $("askModal").classList.add("hidden");
     $("askSendBtn").onclick = sendAskQuestion;
@@ -1115,7 +1458,6 @@
       tryLogin(url, pin);
     };
 
-    // Tự động đăng nhập nếu thiết bị đã lưu
     (function init() {
       $("workerUrlInput").value = state.workerUrl;
       if (state.workerUrl && state.pin) {
