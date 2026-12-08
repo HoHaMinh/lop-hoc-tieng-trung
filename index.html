@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Lớp Học Tiếng Trung AI (4 Kỹ Năng + Chữ Hán)</title>
+  <title>Lớp Học Tiếng Trung AI (Gia Đình • 4 Kỹ Năng)</title>
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -30,7 +30,7 @@
     }
     .hidden { display: none !important; }
 
-    /* MÀN HÌNH KHÓA BẢO MẬT */
+    /* MÀN HÌNH ĐĂNG NHẬP */
     .lock-screen {
       width: 100%; max-width: 440px; padding: 28px 20px;
       display: flex; flex-direction: column; justify-content: center; gap: 16px;
@@ -48,6 +48,7 @@
       border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; outline: none;
     }
     .field input:focus { border-color: var(--accent); }
+    .field-hint { font-size: 11.5px; color: #94a3b8; margin-top: 4px; line-height: 1.4; }
     .btn-primary {
       width: 100%; padding: 13px; border: none; border-radius: 12px;
       background: #2563eb; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
@@ -63,16 +64,20 @@
 
     /* TOP BAR */
     .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .lesson-pill { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .lesson-pill { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .badge {
       background: #1d4ed8; color: #fff; font-size: 11.5px; font-weight: 700;
       padding: 4px 8px; border-radius: 999px; flex-shrink: 0;
     }
-    .lesson-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .top-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .lesson-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; gap: 5px; flex-shrink: 0; align-items: center; }
     .icon-btn {
       background: var(--card); border: 1px solid rgba(255,255,255,0.08); color: #e2e8f0;
-      border-radius: 9px; padding: 6px 9px; font-size: 13px; cursor: pointer; font-weight: 600;
+      border-radius: 9px; padding: 6px 8px; font-size: 12.5px; cursor: pointer; font-weight: 600;
+    }
+    .user-pill-btn {
+      background: rgba(20,184,166,0.18); border: 1px solid rgba(45,212,191,0.45);
+      color: #5eead4; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .icon-btn:active { transform: scale(0.96); }
 
@@ -332,7 +337,7 @@
     .nav-btn:disabled { opacity: 0.35; }
     .nav-ask { background: #b45309; border-color: #d97706; }
 
-    /* SỔ ĐẦU BÀI 2 VÙNG */
+    /* SỔ ĐẦU BÀI & CHỌN USER */
     .score-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .score-card {
       background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.09);
@@ -352,6 +357,15 @@
       background: rgba(0,0,0,0.26); border: 1px solid rgba(255,255,255,0.09);
       border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #cbd5e1;
       line-height: 1.5; max-height: 96px; overflow-y: auto;
+    }
+    .user-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .user-choice-btn {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16);
+      color: #f8fafc; padding: 10px 14px; border-radius: 11px; font-size: 13.5px;
+      font-weight: 700; cursor: pointer;
+    }
+    .user-choice-btn.active {
+      background: #0f766e; border-color: #2dd4bf; color: #fff;
     }
 
     /* MODAL */
@@ -389,11 +403,11 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <!-- 1. MÀN HÌNH ĐĂNG NHẬP BẢO MẬT -->
+  <!-- 1. MÀN HÌNH ĐĂNG NHẬP GIA ĐÌNH -->
   <div id="lockScreen" class="lock-screen">
     <div class="lock-card">
       <h1>🎓 Lớp Học Tiếng Trung AI</h1>
-      <p>Hệ thống 4 kỹ năng Nghe – Nói – Đọc – Viết & Nhớ mặt chữ Hán 3 tầng kết nối Google Drive.</p>
+      <p>Hệ thống 4 kỹ năng & Nhớ mặt chữ Hán 3 tầng — lưu tiến độ riêng cho từng thành viên.</p>
 
       <div class="field">
         <label>Link Cloudflare Worker</label>
@@ -401,8 +415,14 @@
       </div>
 
       <div class="field">
-        <label>Mã PIN truy cập (APP_PIN)</label>
-        <input id="pinInput" type="password" inputmode="numeric" placeholder="Nhập mã PIN của bạn" />
+        <label>Tên người học</label>
+        <input id="userNameInput" type="text" placeholder="VD: Minh, Ái, Nam..." />
+        <div class="field-hint">Mỗi tên sẽ có Sổ đầu bài & giáo án riêng trên Drive (tên mới lần đầu sẽ tự khởi tạo bài B01).</div>
+      </div>
+
+      <div class="field">
+        <label>Mã PIN gia đình (APP_PIN)</label>
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="Nhập mã PIN chung" />
       </div>
 
       <button id="loginBtn" class="btn-primary">Vào Lớp Học</button>
@@ -418,6 +438,7 @@
         <span id="lessonName" class="lesson-name">Đang tải giáo án...</span>
       </div>
       <div class="top-actions">
+        <button id="userSwitchBtn" class="icon-btn user-pill-btn" title="Đổi người học">👤 Minh</button>
         <button id="refreshBtn" class="icon-btn" title="Tải lại bài mới từ Drive">🔄</button>
         <button id="notebookBtn" class="icon-btn" title="Sổ đầu bài">📒</button>
         <button id="logoutBtn" class="icon-btn" title="Khóa / Đổi PIN">🔒</button>
@@ -475,6 +496,27 @@
     </div>
   </div>
 
+  <!-- MODAL ĐỔI NGƯỜI HỌC -->
+  <div id="userModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>👤 Chọn hoặc thêm người học</h3>
+        <button id="userCloseBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12.5px; color:#94a3b8;">Thành viên đã có Sổ đầu bài trên Drive:</div>
+        <div id="userListWrap" class="user-grid">
+          <div style="font-size:12.5px; color:#94a3b8;">Đang tải danh sách...</div>
+        </div>
+        <div style="margin-top:8px; font-size:12.5px; color:#94a3b8;">Hoặc nhập tên người học mới:</div>
+        <div class="ask-row">
+          <input id="newUserInput" type="text" placeholder="Nhập tên (VD: Ái, Bố, Con...)" />
+          <button id="switchNewUserBtn" class="ctrl-btn ctrl-play">Chuyển</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL GIƠ TAY HỎI GIÁO VIÊN -->
   <div id="askModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
@@ -499,11 +541,11 @@
   <div id="notebookModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h3>📒 Sổ Đầu Bài 2 Vùng (Đồng bộ Drive)</h3>
+        <h3 id="notebookTitle">📒 Sổ Đầu Bài (Đồng bộ Drive)</h3>
         <button id="notebookCloseBtn" class="icon-btn">✕</button>
       </div>
       <div id="notebookBody" class="modal-body"></div>
-      <button id="finishAndSaveBtn" class="btn-finish">✅ Chốt bài hiện tại & Lưu Sổ đầu bài nén lên Drive</button>
+      <button id="finishAndSaveBtn" class="btn-finish">✅ Chốt bài hiện tại & Lưu Sổ đầu bài lên Drive</button>
     </div>
   </div>
 
@@ -512,14 +554,32 @@
     const MAX_RECENT_LESSONS = 5;
     const MAX_WEAK_TONES = 20;
     const MAX_WEAK_HANZI = 30;
+    const PRIMARY_SLUGS = ["", "default", "minh"];
+
+    function normalizeUserSlug(raw) {
+      const s = String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/đ/g, "d")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 24);
+      if (!s || PRIMARY_SLUGS.includes(s)) return "minh";
+      return s;
+    }
 
     const state = {
       workerUrl: localStorage.getItem("lhtt_worker_url") || DEFAULT_WORKER_URL,
       pin: localStorage.getItem("lhtt_pin") || "",
+      userId: normalizeUserSlug(localStorage.getItem("lhtt_user_id") || "minh"),
+      displayName: localStorage.getItem("lhtt_display_name") || "Minh",
       lesson: null,
-      // Cấu trúc Sổ đầu bài 2 Vùng (Vùng Nóng + Vùng Nén, giữ dưới 4KB)
       progress: {
         schema_v: 2,
+        user_id: "minh",
+        display_name: "Minh",
         level: "HSK 1",
         current_stage: "Chặng 1 • HSK 1",
         last_updated: "",
@@ -535,15 +595,12 @@
       slideIndex: 0,
       hidePinyin: false,
       hideMeaning: false,
-      // Nghe
       listenIndex: 0,
       listenAnswered: null,
       listenFirstTry: {},
-      // Nói
       speakPool: [],
       speakIndex: 0,
       drillResults: {},
-      // Viết: Chặng 1 (Tập viết chữ Hán) & Chặng 2 (Đặt câu AI chấm)
       writeSubMode: "hanzi",
       hanziPool: [],
       hanziIndex: 0,
@@ -554,7 +611,6 @@
       writeIndex: 0,
       writeResults: {},
       hideWordBank: false,
-      // Hỏi đáp & Đóng vai
       askHistory: [],
       roleplayHistory: [],
       zhRate: 0.9,
@@ -590,6 +646,19 @@
       if (statusText) $("teacherStatus").textContent = statusText;
     }
 
+    function getLearnerMeta() {
+      return {
+        user_id: state.userId,
+        user_name: state.displayName,
+        user_level: state.progress?.current_stage || state.progress?.level || "HSK 1",
+        weak_tones: (state.progress?.weak_tones || []).slice(0, 3)
+      };
+    }
+
+    function updateUserBadge() {
+      $("userSwitchBtn").textContent = `👤 ${state.displayName}`;
+    }
+
     async function callWorker(payload) {
       const url = state.workerUrl.replace(/\/+$/, "");
       const res = await fetch(url, {
@@ -607,7 +676,7 @@
       return data;
     }
 
-    // --- HÀM CHUẨN HÓA & NÉN SỔ ĐẦU BÀI 2 VÙNG (TƯƠNG THÍCH NGƯỢC BẢN CŨ) ---
+    // --- CHUẨN HÓA & NÉN SỔ ĐẦU BÀI 2 VÙNG ---
     function dedupeHanziString(str) {
       const chars = (String(str || "").match(/[\u4e00-\u9fff]/g) || []);
       return Array.from(new Set(chars)).join("");
@@ -630,12 +699,9 @@
 
     function ensureProgressShape(raw) {
       const p = raw && typeof raw === "object" ? raw : {};
-
-      // 1. Gộp mastered_hanzi_str mới + mảng mastered_hanzi cũ (nếu có)
       const legacyArr = Array.isArray(p.mastered_hanzi) ? p.mastered_hanzi.join("") : "";
       const masteredStr = dedupeHanziString((p.mastered_hanzi_str || "") + legacyArr);
 
-      // 2. Gộp covered_roadmap mới + completed_lessons cũ (nếu có)
       const entries = parseRoadmapEntries(p.covered_roadmap);
       const existingIds = new Set(entries.map(e => e.split(":")[0].trim()));
       if (Array.isArray(p.completed_lessons)) {
@@ -648,7 +714,6 @@
         });
       }
 
-      // 3. Cửa sổ trượt 5 bài gần nhất (từ recent_lessons hoặc lesson_history cũ)
       let recent = Array.isArray(p.recent_lessons) ? p.recent_lessons : [];
       if (!recent.length && Array.isArray(p.lesson_history)) {
         recent = p.lesson_history.slice(-MAX_RECENT_LESSONS).map(h => ({
@@ -664,11 +729,12 @@
       const weakHanzi = Array.isArray(p.weak_hanzi)
         ? Array.from(new Set(p.weak_hanzi.filter(ch => /^[\u4e00-\u9fff]$/.test(ch)))).slice(0, MAX_WEAK_HANZI)
         : [];
-
       const ss = p.skill_scores && typeof p.skill_scores === "object" ? p.skill_scores : {};
 
       return {
         schema_v: 2,
+        user_id: state.userId,
+        display_name: p.display_name || state.displayName,
         level: p.level || "HSK 1",
         current_stage: p.current_stage || "Chặng 1 • HSK 1",
         last_updated: p.last_updated || "",
@@ -695,9 +761,7 @@
       if (!ch || !/^[\u4e00-\u9fff]$/.test(ch)) return;
       if (isMastered) {
         state.hanziSession[ch] = "ok";
-        if (!isHanziMastered(ch)) {
-          state.progress.mastered_hanzi_str += ch;
-        }
+        if (!isHanziMastered(ch)) state.progress.mastered_hanzi_str += ch;
         state.progress.weak_hanzi = state.progress.weak_hanzi.filter(x => x !== ch);
       } else {
         state.hanziSession[ch] = "weak";
@@ -716,10 +780,7 @@
         const gSlide = (lesson?.slides || []).find(s => s.type === "grammar");
         gTag = gSlide?.data?.formula || "Tổng hợp";
       }
-      return {
-        topic_tag: topicTag,
-        grammar_tag: sanitizeTag(gTag, 26)
-      };
+      return { topic_tag: topicTag, grammar_tag: sanitizeTag(gTag, 26) };
     }
 
     function upsertRoadmapEntry(lessonId, topicTag, grammarTag) {
@@ -732,7 +793,6 @@
       state.progress.total_completed = entries.length;
     }
 
-    // --- TỔNG HỢP KHO LUYỆN 4 KỸ NĂNG + MẶT CHỮ HÁN TỪ GIÁO ÁN ---
     function buildSkillPools() {
       const slides = state.lesson?.slides || [];
       const speakList = [];
@@ -742,11 +802,8 @@
       function registerChar(ch, meta) {
         if (!/^[\u4e00-\u9fff]$/.test(ch)) return;
         const existing = hanziMap.get(ch);
-        if (!existing) {
-          hanziMap.set(ch, { char: ch, ...meta });
-        } else if (!existing.han_viet && meta.han_viet) {
-          hanziMap.set(ch, { ...existing, ...meta });
-        }
+        if (!existing) hanziMap.set(ch, { char: ch, ...meta });
+        else if (!existing.han_viet && meta.han_viet) hanziMap.set(ch, { ...existing, ...meta });
       }
 
       slides.forEach((s) => {
@@ -833,7 +890,6 @@
       state.hanziPool = Array.from(hanziMap.values());
     }
 
-    // --- TÍNH ĐIỂM 4 KỸ NĂNG HIỆN TẠI ---
     function computeCurrentSessionScores() {
       const lVals = Object.values(state.listenFirstTry);
       const listenScore = lVals.length
@@ -867,6 +923,8 @@
       const today = new Date().toISOString().slice(0, 10);
 
       state.progress.schema_v = 2;
+      state.progress.user_id = state.userId;
+      state.progress.display_name = state.displayName;
       state.progress.skill_scores = scores;
       state.progress.last_updated = today;
       if (state.lesson?.level) state.progress.level = state.lesson.level;
@@ -875,7 +933,6 @@
       if (lid) {
         const tags = extractLessonTags(state.lesson);
         upsertRoadmapEntry(lid, tags.topic_tag, tags.grammar_tag);
-
         const recEntry = {
           lesson_id: lid,
           topic_tag: tags.topic_tag,
@@ -920,7 +977,7 @@
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       $("playLectureBtn").textContent = "▶ Giảng slide";
       $("playLectureBtn").className = "ctrl-btn ctrl-play";
-      setAvatarState("", "Sẵn sàng. Chạm chữ Hán để nghe mẫu hoặc chọn kỹ năng phía trên.");
+      setAvatarState("", `Chào ${state.displayName}! Chạm chữ Hán để nghe mẫu hoặc chọn kỹ năng phía trên.`);
     }
 
     function speakText(text, lang = "zh", hideLabel = false) {
@@ -1021,16 +1078,26 @@
       }
     }
 
-    // --- TẢI GIÁO ÁN & LƯU SỔ ĐẦU BÀI ---
+    // --- TẢI GIÁO ÁN & LƯU SỔ ĐẦU BÀI THEO USER ---
     async function loadClassroomData() {
-      setAvatarState("thinking", "Đang tải giáo án từ Google Drive...");
+      updateUserBadge();
+      setAvatarState("thinking", `Đang tải bài học riêng của ${state.displayName}...`);
       try {
-        const data = await callWorker({ action: "get_all" });
+        const data = await callWorker({
+          action: "get_all",
+          user_id: state.userId,
+          display_name: state.displayName
+        });
         if (!data.lesson || !data.lesson.slides?.length) {
-          throw new Error("File GiaoAn_HienTai trên Drive chưa có bài học hợp lệ.");
+          throw new Error(`Chưa tìm thấy bài học hợp lệ cho ${state.displayName}.`);
         }
         state.lesson = data.lesson;
         state.progress = ensureProgressShape(data.progress);
+        if (state.progress.display_name) {
+          state.displayName = state.progress.display_name;
+          localStorage.setItem("lhtt_display_name", state.displayName);
+          updateUserBadge();
+        }
         state.slideIndex = 0;
         state.listenIndex = 0;
         state.listenAnswered = null;
@@ -1048,7 +1115,11 @@
         $("lessonBadge").textContent = state.lesson.lesson_id || "BÀI";
         $("lessonName").textContent = state.lesson.title || "Lớp Học Tiếng Trung";
         renderActiveView();
-        showToast(`Đã tải bài ${state.lesson.lesson_id}`);
+        showToast(
+          data.is_new_user
+            ? `🎉 Đã tạo hồ sơ mới cho ${state.displayName} (${state.lesson.lesson_id})`
+            : `Đã tải ${state.lesson.lesson_id} cho ${state.displayName}`
+        );
       } catch (err) {
         setAvatarState("", "Lỗi tải bài: " + err.message);
         showToast(err.message, 3500);
@@ -1067,12 +1138,51 @@
 
     async function saveProgressToDrive(silent = false) {
       try {
-        if (!silent) showToast("Đang lưu Sổ đầu bài 2 vùng lên Drive...");
-        await callWorker({ action: "save_progress", progress: state.progress });
-        if (!silent) showToast("✅ Đã đồng bộ Sổ đầu bài gọn nhẹ lên Drive!");
+        if (!silent) showToast(`Đang lưu Sổ đầu bài của ${state.displayName}...`);
+        await callWorker({
+          action: "save_progress",
+          user_id: state.userId,
+          progress: state.progress
+        });
+        if (!silent) showToast(`✅ Đã đồng bộ Sổ đầu bài của ${state.displayName} lên Drive!`);
       } catch (err) {
         showToast("Lỗi lưu Drive: " + err.message, 3500);
       }
+    }
+
+    // --- ĐỔI NGƯỜI HỌC TRONG GIA ĐÌNH ---
+    async function openUserSwitcher() {
+      stopSpeech();
+      $("userModal").classList.remove("hidden");
+      $("userListWrap").innerHTML = `<div style="font-size:12.5px; color:#94a3b8;">Đang tải danh sách thành viên...</div>`;
+      try {
+        const res = await callWorker({ action: "list_users" });
+        const users = res.users || [{ user_id: "minh", display_name: "Minh" }];
+        $("userListWrap").innerHTML = users.map(u => `
+          <button class="user-choice-btn ${u.user_id === state.userId ? "active" : ""}" data-uid="${esc(u.user_id)}" data-uname="${esc(u.display_name)}">
+            👤 ${esc(u.display_name)}${u.user_id === state.userId ? " ✓" : ""}
+          </button>
+        `).join("");
+
+        $("userListWrap").querySelectorAll(".user-choice-btn").forEach(btn => {
+          btn.onclick = () => switchUser(btn.dataset.uname, btn.dataset.uid);
+        });
+      } catch (err) {
+        $("userListWrap").innerHTML = `<div class="trap-box">Không tải được danh sách: ${esc(err.message)}</div>`;
+      }
+    }
+
+    async function switchUser(rawName, forcedSlug = "") {
+      const cleanName = String(rawName || "").trim();
+      if (!cleanName) { showToast("Hãy nhập tên người học."); return; }
+      const slug = forcedSlug || normalizeUserSlug(cleanName);
+      state.userId = slug;
+      state.displayName = cleanName;
+      localStorage.setItem("lhtt_user_id", slug);
+      localStorage.setItem("lhtt_display_name", cleanName);
+      $("userModal").classList.add("hidden");
+      $("newUserInput").value = "";
+      await loadClassroomData();
     }
 
     // --- ĐIỀU PHỐI 4 KỸ NĂNG ---
@@ -1098,7 +1208,7 @@
     }
 
     // =========================================================
-    // 1. KỸ NĂNG ĐỌC: BÀI GIẢNG + CHIẾT TỰ + ẨN PINYIN
+    // 1. KỸ NĂNG ĐỌC
     // =========================================================
     const TYPE_LABELS = {
       vocab: "BÀI GIẢNG • TỪ VỰNG & MẶT CHỮ",
@@ -1268,7 +1378,7 @@
     }
 
     // =========================================================
-    // 2. KỸ NĂNG NGHE: NGHE MÙ CHỮ & GHI ĐIỂM LẦN ĐẦU
+    // 2. KỸ NĂNG NGHE
     // =========================================================
     function renderListenMode(body) {
       const pool = state.writePool.length ? state.writePool : state.speakPool;
@@ -1335,7 +1445,7 @@
             state.listenFirstTry[state.listenIndex] = ok;
           }
           state.listenAnswered = chosen;
-          setAvatarState("", ok ? "Chính xác! Tai nghe thanh điệu rất tốt." : "Chưa đúng rồi, nghe lại câu mẫu bên dưới nhé.");
+          setAvatarState("", ok ? `Chuẩn rồi ${state.displayName}! Tai nghe thanh điệu rất tốt.` : "Chưa đúng rồi, nghe lại câu mẫu bên dưới nhé.");
           renderListenMode(body);
         };
       });
@@ -1343,7 +1453,7 @@
     }
 
     // =========================================================
-    // 3. KỸ NĂNG NÓI: SOI THANH ĐIỆU + ĐỐI THOẠI AI
+    // 3. KỸ NĂNG NÓI
     // =========================================================
     function renderSpeakMode(body) {
       const pool = state.speakPool;
@@ -1423,7 +1533,7 @@
             <div class="rp-thread">${threadHtml}</div>
             <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
               <button id="rpRecBtn" class="btn-record" style="background:#0f766e;">🎙️ Nói tiếng Trung đối đáp với AI</button>
-              <button id="finishLessonBtn" class="btn-finish">✅ Chốt bài ${esc(state.lesson.lesson_id)} & Lưu Sổ đầu bài</button>
+              <button id="finishLessonBtn" class="btn-finish">✅ Chốt bài ${esc(state.lesson.lesson_id)} cho ${esc(state.displayName)}</button>
             </div>
           </div>
         `;
@@ -1457,6 +1567,7 @@
           try {
             const resp = await callWorker({
               action: "grade",
+              ...getLearnerMeta(),
               target_hanzi: p.hanzi,
               target_pinyin: p.pinyin,
               grading_focus: p.grading_focus,
@@ -1490,6 +1601,7 @@
               }));
               const resp = await callWorker({
                 action: "roleplay",
+                ...getLearnerMeta(),
                 scenario_vi: d.scenario_vi,
                 ai_role: d.ai_role,
                 user_role: d.user_role,
@@ -1518,7 +1630,7 @@
     }
 
     // =========================================================
-    // 4. KỸ NĂNG VIẾT: CHẶNG 1 (NHỚ CHỮ & TÔ NÉT) + CHẶNG 2 (ĐẶT CÂU)
+    // 4. KỸ NĂNG VIẾT: NHỚ CHỮ & TÔ NÉT + ĐẶT CÂU
     // =========================================================
     function renderWriteMode(body) {
       const subTabsHtml = `
@@ -1528,11 +1640,8 @@
         </div>
       `;
 
-      if (state.writeSubMode === "hanzi") {
-        renderHanziTracer(body, subTabsHtml);
-      } else {
-        renderSentenceWriting(body, subTabsHtml);
-      }
+      if (state.writeSubMode === "hanzi") renderHanziTracer(body, subTabsHtml);
+      else renderSentenceWriting(body, subTabsHtml);
     }
 
     function renderHanziTracer(body, subTabsHtml) {
@@ -1557,12 +1666,7 @@
       const pillsHtml = pool.map((h, idx) => {
         const done = state.hanziSession[h.char] === "ok" || isHanziMastered(h.char);
         const wk = state.progress.weak_hanzi.includes(h.char) || state.hanziSession[h.char] === "weak";
-        const cls = [
-          "char-pill",
-          idx === state.hanziIndex ? "active" : "",
-          done ? "ok" : "",
-          wk ? "weak" : ""
-        ].join(" ");
+        const cls = ["char-pill", idx === state.hanziIndex ? "active" : "", done ? "ok" : "", wk ? "weak" : ""].join(" ");
         return `<button class="${cls}" data-hidx="${idx}">${esc(h.char)}</button>`;
       }).join("");
 
@@ -1621,7 +1725,7 @@
       $("hFlagWeakBtn").onclick = () => {
         markHanziResult(ch, isWeak);
         saveProgressToDrive(true);
-        showToast(isWeak ? `Đã gỡ "${ch}" khỏi danh sách chưa nhớ` : `Đã lưu "${ch}" vào Sổ đầu bài để ôn lại`);
+        showToast(isWeak ? `Đã gỡ "${ch}" khỏi danh sách chưa nhớ` : `Đã lưu "${ch}" vào Sổ đầu bài của ${state.displayName}`);
         renderHanziTracer(body, subTabsHtml);
       };
 
@@ -1800,6 +1904,7 @@
         try {
           const resp = await callWorker({
             action: "grade_writing",
+            ...getLearnerMeta(),
             prompt_vi: w.vi,
             reference_hanzi: w.reference_hanzi,
             context_vi: w.context_vi,
@@ -1820,12 +1925,8 @@
     }
 
     function bindWriteSubTabs() {
-      if ($("subHanziBtn")) {
-        $("subHanziBtn").onclick = () => { state.writeSubMode = "hanzi"; renderActiveView(); };
-      }
-      if ($("subSentBtn")) {
-        $("subSentBtn").onclick = () => { state.writeSubMode = "sentence"; renderActiveView(); };
-      }
+      if ($("subHanziBtn")) $("subHanziBtn").onclick = () => { state.writeSubMode = "hanzi"; renderActiveView(); };
+      if ($("subSentBtn")) $("subSentBtn").onclick = () => { state.writeSubMode = "sentence"; renderActiveView(); };
     }
 
     function bindTapSpeak(container) {
@@ -1847,6 +1948,7 @@
       try {
         const resp = await callWorker({
           action: "ask",
+          ...getLearnerMeta(),
           slide_context: { type: slide.type, title: slide.title, data: slide.data },
           history: state.askHistory.slice(-4),
           question: q
@@ -1885,11 +1987,14 @@
       };
     }
 
-    // --- SỔ ĐẦU BÀI 2 VÙNG ---
+    // --- SỔ ĐẦU BÀI 2 VÙNG THEO USER ---
     function renderNotebook() {
       const p = state.progress;
       const sc = computeCurrentSessionScores();
       const masteredCount = p.mastered_hanzi_str.length;
+      const updateCmd = state.userId === "minh" ? "update bài" : `update bài ${state.displayName}`;
+
+      $("notebookTitle").textContent = `📒 Sổ Đầu Bài • ${state.displayName}`;
 
       const weakHanziHtml = (p.weak_hanzi || []).length
         ? `<div class="weak-hanzi-wrap">${p.weak_hanzi.map((ch, i) => `
@@ -1908,9 +2013,10 @@
 
       $("notebookBody").innerHTML = `
         <div class="chalk-card" style="font-size:13px; line-height:1.5;">
+          <div><b>Học viên:</b> ${esc(state.displayName)} <span style="color:#94a3b8;">(ID: ${esc(state.userId)})</span></div>
           <div><b>Chặng lộ trình:</b> ${esc(p.current_stage || p.level)}</div>
           <div><b>Tổng bài đã chốt:</b> ${p.total_completed} bài • <b>Chữ Hán thuộc:</b> ${masteredCount} chữ</div>
-          <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">Lưu gần nhất: ${esc(p.last_updated || "Chưa lưu")} (Chuẩn nén v2)</div>
+          <div style="font-size:11.5px; color:#6ee7b7; margin-top:4px;">💡 Lên bài mới trên Gemini: mở chat mới gõ <b>"${esc(updateCmd)}"</b></div>
         </div>
 
         <div class="score-grid">
@@ -1926,21 +2032,15 @@
         <div style="font-size:13px; font-weight:700; color:#fde68a;">Lỗi phát âm & ngữ pháp (tối đa ${MAX_WEAK_TONES}):</div>
         ${tonesHtml}
 
-        <div style="font-size:13px; font-weight:700; color:#7dd3fc;">Vùng nén lộ trình đã qua (chống trùng bài):</div>
+        <div style="font-size:13px; font-weight:700; color:#7dd3fc;">Vùng nén lộ trình đã qua:</div>
         <div class="roadmap-box">${esc(p.covered_roadmap || "Chưa chốt bài nào.")}</div>
       `;
 
       $("notebookBody").querySelectorAll(".del-hanzi").forEach(btn => {
-        btn.onclick = () => {
-          state.progress.weak_hanzi.splice(Number(btn.dataset.idx), 1);
-          renderNotebook();
-        };
+        btn.onclick = () => { state.progress.weak_hanzi.splice(Number(btn.dataset.idx), 1); renderNotebook(); };
       });
       $("notebookBody").querySelectorAll(".del-tone").forEach(btn => {
-        btn.onclick = () => {
-          state.progress.weak_tones.splice(Number(btn.dataset.idx), 1);
-          renderNotebook();
-        };
+        btn.onclick = () => { state.progress.weak_tones.splice(Number(btn.dataset.idx), 1); renderNotebook(); };
       });
     }
 
@@ -1975,6 +2075,11 @@
       }
     };
 
+    $("userSwitchBtn").onclick = openUserSwitcher;
+    $("userCloseBtn").onclick = () => $("userModal").classList.add("hidden");
+    $("switchNewUserBtn").onclick = () => switchUser($("newUserInput").value);
+    $("newUserInput").onkeydown = (e) => { if (e.key === "Enter") switchUser($("newUserInput").value); };
+
     $("refreshBtn").onclick = loadClassroomData;
     $("askOpenBtn").onclick = () => { stopSpeech(); $("askModal").classList.remove("hidden"); };
     $("askCloseBtn").onclick = () => $("askModal").classList.add("hidden");
@@ -1996,19 +2101,26 @@
       $("mainApp").classList.add("hidden");
       $("lockScreen").classList.remove("hidden");
       $("pinInput").value = "";
+      $("userNameInput").value = state.displayName;
     };
 
     // --- ĐĂNG NHẬP & KHỞI ĐỘNG ---
-    async function tryLogin(url, pin) {
+    async function tryLogin(url, pin, rawName) {
       $("loginError").textContent = "";
       $("loginBtn").disabled = true;
       $("loginBtn").textContent = "Đang xác thực...";
       state.workerUrl = url.trim().replace(/\/+$/, "");
       state.pin = pin.trim();
+      const dispName = String(rawName || "Minh").trim() || "Minh";
+      state.displayName = dispName;
+      state.userId = normalizeUserSlug(dispName);
+
       try {
         await callWorker({ action: "verify_pin" });
         localStorage.setItem("lhtt_worker_url", state.workerUrl);
         localStorage.setItem("lhtt_pin", state.pin);
+        localStorage.setItem("lhtt_user_id", state.userId);
+        localStorage.setItem("lhtt_display_name", state.displayName);
         $("lockScreen").classList.add("hidden");
         $("mainApp").classList.remove("hidden");
         await loadClassroomData();
@@ -2023,14 +2135,16 @@
     $("loginBtn").onclick = () => {
       const url = $("workerUrlInput").value.trim();
       const pin = $("pinInput").value.trim();
+      const name = $("userNameInput").value.trim() || "Minh";
       if (!url || !pin) { $("loginError").textContent = "Vui lòng nhập đủ Link Worker và Mã PIN."; return; }
-      tryLogin(url, pin);
+      tryLogin(url, pin, name);
     };
 
     (function init() {
       $("workerUrlInput").value = state.workerUrl;
+      $("userNameInput").value = state.displayName;
       if (state.workerUrl && state.pin) {
-        tryLogin(state.workerUrl, state.pin);
+        tryLogin(state.workerUrl, state.pin, state.displayName);
       }
     })();
   </script>
