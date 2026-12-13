@@ -1083,7 +1083,9 @@
 
         const tokenRes = await callWorker({ action: "get_live_token" });
         const modelName = tokenRes.model || "gemini-4-live";
-        const wsUrl = `wss://[generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=$](https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=$){encodeURIComponent(tokenRes.token)}`;
+        const wsHost = "generativelanguage.googleapis.com";
+        const wsPath = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
+        const wsUrl = "wss://" + wsHost + wsPath + "?access_token=" + encodeURIComponent(tokenRes.token);
 
         await startLiveMicCapture();
 
