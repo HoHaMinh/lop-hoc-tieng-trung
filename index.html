@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Lớp Học Tiếng Trung AI (Gia Đình • Live Video)</title>
-  <script src="[https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js](https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js)"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -140,7 +140,6 @@
       padding: 4px 9px; border-radius: 999px; font-weight: 700; flex-shrink: 0;
     }
 
-    /* THANH CÔNG CỤ ẨN/HIỆN & SUB-TAB */
     .read-toggles { display: flex; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
     .toggle-pill {
       background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
@@ -163,7 +162,6 @@
     }
     .board-body > * { flex-shrink: 0; }
 
-    /* THẺ NỘI DUNG TRÊN BẢNG */
     .chalk-card {
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
       border-radius: 13px; padding: 11px 12px;
@@ -208,7 +206,6 @@
       border-radius: 10px; padding: 9px 11px; font-size: 12.5px; color: #fecaca; line-height: 1.45;
     }
 
-    /* HỘI THOẠI */
     .speaker-tag {
       display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
       border-radius: 6px; width: fit-content; margin-bottom: 3px;
@@ -217,7 +214,6 @@
     .speaker-B { background: #0f766e; color: #fff; }
     .hl-word { color: #4ade80; text-decoration: underline; text-underline-offset: 4px; }
 
-    /* LUYỆN NGHE MÙ CHỮ */
     .listen-big-btn {
       width: 100%; padding: 18px 12px; border-radius: 14px;
       background: linear-gradient(135deg, #0284c7, #1d4ed8);
@@ -233,7 +229,6 @@
     .quiz-option.correct { background: rgba(34,197,94,0.22); border-color: var(--green); color: #bbf7d0; font-weight: 700; }
     .quiz-option.wrong { background: rgba(239,68,68,0.22); border-color: var(--red); color: #fecaca; }
 
-    /* KHUNG TẬP VIẾT CHỮ HÁN (HANZI WRITER) */
     .char-selector { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
     .char-pill {
       flex-shrink: 0; min-width: 38px; height: 38px; padding: 0 8px; border-radius: 10px;
@@ -266,7 +261,6 @@
     .h-btn.warn { background: rgba(239,68,68,0.22); border-color: var(--red); color: #fecaca; }
     .hanzi-status-line { text-align: center; font-size: 12.5px; color: #86efac; min-height: 18px; font-weight: 600; }
 
-    /* LUYỆN NÓI & CHẤM THANH ĐIỆU */
     .prompt-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .prompt-tab {
       border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.25); color: #cbd5e1;
@@ -310,7 +304,6 @@
     .score-fail { background: #991b1b; color: #fecaca; }
     .char-notes { font-size: 12.5px; color: #fca5a5; line-height: 1.45; }
 
-    /* LUYỆN VIẾT / DỊCH CÂU */
     .write-area {
       width: 100%; min-height: 76px; padding: 11px 12px; border-radius: 12px;
       border: 1px solid #334155; background: #0f172a; color: #fef08a;
@@ -325,7 +318,6 @@
     }
     .bank-chip:active { background: #0284c7; color: #fff; }
 
-    /* ĐÓNG VAI */
     .task-list { padding-left: 18px; font-size: 12.5px; color: #e2e8f0; line-height: 1.45; }
     .rp-thread { display: flex; flex-direction: column; gap: 8px; }
     .rp-msg { padding: 9px 11px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; }
@@ -337,7 +329,6 @@
       background: #16a34a; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
     }
 
-    /* THANH ĐIỀU HƯỚNG DƯỚI CÙNG */
     .bottom-nav { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
     .nav-btn {
       padding: 12px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
@@ -346,45 +337,52 @@
     .nav-btn:disabled { opacity: 0.35; }
     .nav-ask { background: #b45309; border-color: #d97706; }
 
-    /* MÀN HÌNH GỌI VIDEO LIVE (GEMINI LIVE API) */
+    /* MÀN HÌNH GỌI VIDEO LIVE */
     .live-overlay {
       position: fixed; inset: 0; z-index: 80;
       background: #090f1d;
       display: flex; flex-direction: column; align-items: center;
-      padding: 12px 14px 16px; gap: 10px;
+      padding: 10px 14px 14px; gap: 8px;
     }
     .live-shell {
       width: 100%; max-width: 520px; height: 100%;
-      display: flex; flex-direction: column; gap: 10px;
+      display: flex; flex-direction: column; gap: 8px;
     }
     .live-top {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
     .live-status-pill {
       display: inline-flex; align-items: center; gap: 6px;
       background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.14);
-      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #e2e8f0;
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #e2e8f0;
     }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
     .live-dot.listening { background: var(--green); box-shadow: 0 0 8px var(--green); }
     .live-dot.speaking { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .live-top-right { display: flex; align-items: center; gap: 6px; }
     .live-timer {
-      font-size: 12px; font-weight: 700; color: #94a3b8;
-      background: rgba(255,255,255,0.06); padding: 5px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; color: #94a3b8;
+      background: rgba(255,255,255,0.06); padding: 5px 9px; border-radius: 999px;
     }
+    .live-sub-toggle {
+      font-size: 11.5px; font-weight: 700; color: #fde68a;
+      background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.4);
+      padding: 5px 9px; border-radius: 999px; cursor: pointer;
+    }
+    .live-sub-toggle.off { color: #94a3b8; background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); }
 
     .live-video-stage {
-      position: relative; width: 100%; max-width: 310px; aspect-ratio: 1 / 1;
-      margin: 0 auto; border-radius: 22px; overflow: hidden;
+      position: relative; width: 100%; max-width: 250px; aspect-ratio: 1 / 1;
+      margin: 0 auto; border-radius: 20px; overflow: hidden;
       border: 2px solid #334155; background: #111827;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.55); transition: border-color 0.25s, box-shadow 0.25s;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55); transition: border-color 0.25s, box-shadow 0.25s;
       flex-shrink: 0;
     }
     .live-video-stage.speaking {
-      border-color: var(--accent); box-shadow: 0 0 0 4px rgba(56,189,248,0.22), 0 12px 32px rgba(0,0,0,0.55);
+      border-color: var(--accent); box-shadow: 0 0 0 4px rgba(56,189,248,0.22), 0 10px 28px rgba(0,0,0,0.55);
     }
     .live-video-stage.listening {
-      border-color: var(--green); box-shadow: 0 0 0 4px rgba(34,197,94,0.18), 0 12px 32px rgba(0,0,0,0.55);
+      border-color: var(--green); box-shadow: 0 0 0 4px rgba(34,197,94,0.18), 0 10px 28px rgba(0,0,0,0.55);
     }
     .live-video-layer {
       position: absolute; inset: 0; width: 100%; height: 100%;
@@ -394,20 +392,25 @@
     .live-video-stage.speaking #liveVidTalk { opacity: 1; }
 
     .live-note-badge {
-      align-self: center; font-size: 12px; color: #fde68a;
+      align-self: center; font-size: 11.5px; color: #fde68a;
       background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35);
-      padding: 4px 11px; border-radius: 999px; text-align: center;
+      padding: 4px 10px; border-radius: 999px; text-align: center;
     }
 
     .live-subtitles {
-      flex: 1; min-height: 90px; overflow-y: auto;
-      background: rgba(30,41,59,0.72); border: 1px solid rgba(255,255,255,0.09);
+      flex: 1; min-height: 110px; overflow-y: auto;
+      background: rgba(30,41,59,0.78); border: 1px solid rgba(255,255,255,0.1);
       border-radius: 16px; padding: 10px 12px;
       display: flex; flex-direction: column; gap: 8px;
     }
-    .sub-line { font-size: 13.5px; line-height: 1.45; padding: 7px 10px; border-radius: 10px; }
+    .sub-line { padding: 8px 11px; border-radius: 11px; display: flex; flex-direction: column; gap: 2px; }
     .sub-ai { background: rgba(56,189,248,0.12); border-left: 3px solid var(--accent); color: #f8fafc; }
     .sub-user { background: rgba(34,197,94,0.12); border-right: 3px solid var(--green); color: #dcfce7; text-align: right; }
+    .sub-hanzi { font-size: 15.5px; font-weight: 700; color: #fef08a; line-height: 1.35; }
+    .sub-user .sub-hanzi { color: #bbf7d0; }
+    .sub-pinyin { font-size: 12.5px; color: #7dd3fc; font-weight: 500; line-height: 1.3; }
+    .sub-user .sub-pinyin { color: #86efac; }
+    .sub-vi { font-size: 12.5px; color: #e2e8f0; line-height: 1.35; margin-top: 1px; }
     .sub-sys { font-size: 12px; color: #94a3b8; text-align: center; padding: 2px 0; }
 
     .live-controls {
@@ -453,7 +456,6 @@
       background: #0f766e; border-color: #2dd4bf; color: #fff;
     }
 
-    /* MODAL */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.68);
       display: flex; align-items: flex-end; justify-content: center; z-index: 50;
@@ -497,7 +499,7 @@
 
       <div class="field">
         <label>Link Cloudflare Worker</label>
-        <input id="workerUrlInput" type="url" placeholder="[https://lop-hoc-tieng-trung-api.xxx.workers.dev](https://lop-hoc-tieng-trung-api.xxx.workers.dev)" />
+        <input id="workerUrlInput" type="url" placeholder="https://lop-hoc-tieng-trung-api.xxx.workers.dev" />
       </div>
 
       <div class="field">
@@ -531,7 +533,6 @@
       </div>
     </div>
 
-    <!-- Thanh giáo viên -->
     <div class="teacher-bar">
       <div id="avatarWrap" class="avatar-wrap">
         <svg width="38" height="38" viewBox="0 0 64 64">
@@ -554,7 +555,6 @@
       </div>
     </div>
 
-    <!-- THANH CHUYỂN 4 KỸ NĂNG -->
     <div class="skill-tabs">
       <button class="skill-tab active" data-skill="read">📖 Đọc</button>
       <button class="skill-tab" data-skill="listen">👂 Nghe</button>
@@ -562,7 +562,6 @@
       <button class="skill-tab" data-skill="write">✍️ Viết</button>
     </div>
 
-    <!-- CÁI BẢNG CHIẾU -->
     <div class="blackboard">
       <div class="board-header">
         <div>
@@ -574,7 +573,6 @@
       <div id="boardBody" class="board-body"></div>
     </div>
 
-    <!-- Thanh điều hướng dưới cùng -->
     <div class="bottom-nav">
       <button id="prevBtn" class="nav-btn">◀ Trước</button>
       <button id="askOpenBtn" class="nav-btn nav-ask">✋ Giơ tay hỏi</button>
@@ -582,15 +580,18 @@
     </div>
   </div>
 
-  <!-- 3. MÀN HÌNH GỌI VIDEO TRỰC TIẾP (GEMINI LIVE API) -->
+  <!-- 3. MÀN HÌNH GỌI VIDEO TRỰC TIẾP (PHỤ ĐỀ HÁN + PINYIN + NGHĨA VIỆT) -->
   <div id="liveCallModal" class="live-overlay hidden">
     <div class="live-shell">
       <div class="live-top">
         <div class="live-status-pill">
           <span id="liveDot" class="live-dot"></span>
-          <span id="liveStatusText">Đang kết nối Cô giáo AI...</span>
+          <span id="liveStatusText">Đang kết nối...</span>
         </div>
-        <div id="liveTimer" class="live-timer">00:00 / 08:00</div>
+        <div class="live-top-right">
+          <button id="liveSubHelperBtn" class="live-sub-toggle">🔤 Pinyin + Việt</button>
+          <div id="liveTimer" class="live-timer">00:00 / 08:00</div>
+        </div>
       </div>
 
       <div id="liveVideoStage" class="live-video-stage">
@@ -601,7 +602,7 @@
       <div id="liveNoteBadge" class="live-note-badge hidden">📝 Đã ghi ngầm 0 lỗi vào Sổ đầu bài</div>
 
       <div id="liveSubtitles" class="live-subtitles">
-        <div class="sub-sys">💡 Cứ nói tự nhiên bằng tiếng Trung; bạn có thể ngắt lời bất cứ lúc nào. Loa ngoài nên để mức 60–70% hoặc đeo tai nghe.</div>
+        <div class="sub-sys">💡 Phụ đề có chữ Hán, Pinyin và dịch tiếng Việt. Nói xong 1 câu cô sẽ dịch nghĩa ngay bên dưới.</div>
       </div>
 
       <div class="live-controls">
@@ -670,8 +671,8 @@
     const MAX_WEAK_TONES = 20;
     const MAX_WEAK_HANZI = 30;
     const PRIMARY_SLUGS = ["", "default", "minh"];
-    const LIVE_MAX_SECONDS = 8 * 60; // Giới hạn mềm 8 phút/cuộc gọi để bảo vệ quota Free
-    const LIVE_IDLE_TIMEOUT_MS = 60 * 1000; // Tự ngắt sau 60s im lặng
+    const LIVE_MAX_SECONDS = 8 * 60;
+    const LIVE_IDLE_TIMEOUT_MS = 60 * 1000;
 
     function normalizeUserSlug(raw) {
       const s = String(raw || "")
@@ -712,6 +713,7 @@
       slideIndex: 0,
       hidePinyin: false,
       hideMeaning: false,
+      showLiveSubHelper: true,
       listenIndex: 0,
       listenAnswered: null,
       listenFirstTry: {},
@@ -794,6 +796,68 @@
     }
 
     // =========================================================
+    // BỘ ĐỔI CHỮ HÁN SANG PINYIN NHANH TRÊN TRÌNH DUYỆT (0 TOKEN)
+    // =========================================================
+    const HANZI_PINYIN_MAP = {
+      "你":"nǐ","好":"hǎo","我":"wǒ","叫":"jiào","什":"shén","么":"me","名":"míng","字":"zì",
+      "是":"shì","老":"lǎo","师":"shī","学":"xué","生":"shēng","中":"zhōng","国":"guó","人":"rén",
+      "越":"yuè","南":"nán","请":"qǐng","问":"wèn","贵":"guì","姓":"xìng","认":"rèn","识":"shi",
+      "很":"hěn","高":"gāo","兴":"xìng","再":"zài","见":"jiàn","谢":"xiè","对":"duì","不":"bù",
+      "起":"qǐ","没":"méi","关":"guān","系":"xi","这":"zhè","那":"nà","个":"gè","书":"shū",
+      "茶":"chá","水":"shuǐ","饭":"fàn","吃":"chī","喝":"hē","看":"kàn","听":"tīng","说":"shuō",
+      "读":"dú","写":"xiě","来":"lái","去":"qù","在":"zài","有":"yǒu","想":"xiǎng","要":"yào",
+      "能":"néng","会":"huì","爱":"ài","喜":"xǐ","欢":"huān","家":"jiā","朋":"péng","友":"yǒu",
+      "同":"tóng","学":"xué","先":"xiān","生":"shēng","小":"xiǎo","姐":"jiě","哥":"gē","弟":"dì",
+      "妹":"mèi","爸":"bà","妈":"mā","儿":"ér","子":"zi","女":"nǚ","孩":"hái","今":"jīn","天":"tiān",
+      "明":"míng","天":"tiān","昨":"zuó","天":"tiān","现":"xiàn","在":"zài","时":"shí","候":"hou",
+      "点":"diǎn","分":"fēn","年":"nián","月":"yuè","日":"rì","号":"hào","星":"xīng","期":"qī",
+      "几":"jǐ","多":"duō","少":"shǎo","大":"dà","小":"xiǎo","好":"hǎo","坏":"huài","贵":"guì",
+      "便":"pián","宜":"yi","多":"duō","块":"kuài","钱":"qián","买":"mǎi","卖":"mài","给":"gěi",
+      "送":"sòng","帮":"bāng","忙":"máng","开":"kāi","关":"guān","走":"zǒu","跑":"pǎo","坐":"zuò",
+      "站":"zhàn","住":"zhù","回":"huí","进":"jìn","出":"chū","上":"shàng","下":"xià","里":"lǐ",
+      "外":"wài","前":"qián","后":"hòu","左":"zuǒ","右":"yòu","东":"dōng","西":"xī","北":"běi",
+      "也":"yě","都":"dōu","和":"hé","跟":"gēn","对":"duì","向":"xiàng","从":"cóng","到":"dào",
+      "为":"wèi","了":"le","着":"zhe","过":"guo","的":"de","地":"de","得":"de","吗":"ma","呢":"ne",
+      "吧":"ba","啊":"a","呀":"ya","哦":"ò","嗯":"ǹg","喂":"wèi","哈":"hā","喽":"lou","读":"dú",
+      "错":"cuò","该":"gāi","练":"liàn","习":"xí","跟":"gēn","注":"zhù","意":"yì","轻":"qīng",
+      "声":"shēng","音":"yīn","调":"diào","准":"zhǔn","再":"zài","次":"cì","期":"qī","待":"dài",
+      "下":"xià","一":"yī","二":"èr","三":"sān","四":"sì","五":"wǔ","六":"liù","七":"qī","八":"bā",
+      "九":"jiǔ","十":"shí","百":"bǎi","千":"qiān","万":"wàn","零":"líng","两":"liǎng","半":"bàn",
+      "哪":"nǎ","谁":"shéi","怎":"zěn","么":"me","样":"yàng","为":"wèi","什":"shén","么":"me",
+      "医":"yī","院":"yuàn","学":"xué","校":"xiào","公":"gōng","司":"sī","饭":"fàn","店":"diàn",
+      "商":"shāng","店":"diàn","银":"yín","行":"háng","飞":"fēi","机":"jī","车":"chē","船":"chuán",
+      "路":"lù","门":"mén","口":"kǒu","房":"fáng","间":"jiān","桌":"zhuō","子":"zi","椅":"yǐ","杯":"bēi",
+      "菜":"cài","饭":"fàn","面":"miàn","包":"bāo","米":"mǐ","肉":"ròu","鱼":"yú","蛋":"dàn","果":"guǒ",
+      "苹":"píng","果":"guǒ","茶":"chá","咖":"kā","啡":"fēi","酒":"jiǔ","衣":"yī","服":"fu","鞋":"xié",
+      "帽":"mào","手":"shǒu","机":"jī","电":"diàn","脑":"nǎo","电":"diàn","视":"shì","语":"yǔ","言":"yán",
+      "汉":"hàn","英":"yīng","文":"wén","字":"zì","词":"cí","句":"jù","课":"kè","本":"běn","作":"zuò",
+      "业":"yè","考":"kǎo","试":"shì","成":"chéng","绩":"jì","懂":"dǒng","明":"míng","白":"bai","记":"jì",
+      "忘":"wàng","学":"xué","教":"jiào","练":"liàn","习":"xí","问":"wèn","题":"tí","回":"huí","答":"dá"
+    };
+
+    function toQuickPinyin(hanziStr) {
+      let out = "";
+      let prevWasZh = false;
+      for (const ch of String(hanziStr || "")) {
+        if (/[\u4e00-\u9fff]/.test(ch)) {
+          const py = HANZI_PINYIN_MAP[ch] || "";
+          if (prevWasZh && py) out += " ";
+          out += py || `[${ch}]`;
+          prevWasZh = true;
+        } else {
+          if (/[，。！？、；：,.!?;:]/.test(ch)) {
+            out += ch + " ";
+            prevWasZh = false;
+          } else {
+            out += ch;
+            prevWasZh = false;
+          }
+        }
+      }
+      return out.replace(/\s+/g, " ").trim();
+    }
+
+    // =========================================================
     // BỘ XỬ LÝ GEMINI LIVE API (GỌI VIDEO 2 CHIỀU TRỰC TIẾP)
     // =========================================================
     const live = {
@@ -812,10 +876,11 @@
       startedAt: 0,
       lastActivityAt: 0,
       sessionWeakNotes: [],
-      curUserEl: null,
-      curAiEl: null,
+      curUserItem: null,
+      curAiItem: null,
       curUserText: "",
-      curAiText: ""
+      curAiText: "",
+      translatedSet: new Set()
     };
 
     function arrayBufferToBase64(buffer) {
@@ -860,31 +925,80 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    function createSubBubble(role) {
+      const box = $("liveSubtitles");
+      const wrap = document.createElement("div");
+      wrap.className = `sub-line ${role === "user" ? "sub-user" : "sub-ai"}`;
+
+      const hzEl = document.createElement("div");
+      hzEl.className = "sub-hanzi";
+
+      const pyEl = document.createElement("div");
+      pyEl.className = "sub-pinyin";
+      if (!state.showLiveSubHelper) pyEl.classList.add("hidden");
+
+      const viEl = document.createElement("div");
+      viEl.className = "sub-vi";
+      if (!state.showLiveSubHelper) viEl.classList.add("hidden");
+
+      wrap.appendChild(hzEl);
+      wrap.appendChild(pyEl);
+      wrap.appendChild(viEl);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+
+      return { wrap, hzEl, pyEl, viEl, hanzi: "", translated: false };
+    }
+
+    async function translateSubtitleItem(item) {
+      if (!item || item.translated) return;
+      const zhOnly = (item.hanzi || "").trim();
+      if (!/[\u4e00-\u9fff]/.test(zhOnly)) return;
+      item.translated = true;
+      item.viEl.textContent = "⏳ Đang dịch tiếng Việt...";
+      try {
+        const res = await callWorker({ action: "translate_sub", hanzi: zhOnly });
+        if (res.vi) {
+          item.viEl.textContent = `🇻🇳 ${res.vi}`;
+        } else {
+          item.viEl.textContent = "";
+        }
+      } catch (_) {
+        item.viEl.textContent = "";
+      }
+      $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
+    }
+
     function appendLiveSub(role, chunk) {
       if (!chunk) return;
-      const box = $("liveSubtitles");
       if (role === "user") {
-        live.curAiEl = null;
+        if (live.curAiItem && live.curAiItem.hanzi && !live.curAiItem.translated) {
+          translateSubtitleItem(live.curAiItem);
+        }
+        live.curAiItem = null;
         live.curAiText = "";
-        if (!live.curUserEl) {
-          live.curUserEl = document.createElement("div");
-          live.curUserEl.className = "sub-line sub-user";
-          box.appendChild(live.curUserEl);
+        if (!live.curUserItem) {
+          live.curUserItem = createSubBubble("user");
         }
         live.curUserText += chunk;
-        live.curUserEl.textContent = `🧑 ${live.curUserText}`;
+        live.curUserItem.hanzi = live.curUserText;
+        live.curUserItem.hzEl.textContent = `🧑 ${live.curUserText}`;
+        live.curUserItem.pyEl.textContent = toQuickPinyin(live.curUserText);
       } else {
-        live.curUserEl = null;
+        if (live.curUserItem && live.curUserItem.hanzi && !live.curUserItem.translated) {
+          translateSubtitleItem(live.curUserItem);
+        }
+        live.curUserItem = null;
         live.curUserText = "";
-        if (!live.curAiEl) {
-          live.curAiEl = document.createElement("div");
-          live.curAiEl.className = "sub-line sub-ai";
-          box.appendChild(live.curAiEl);
+        if (!live.curAiItem) {
+          live.curAiItem = createSubBubble("ai");
         }
         live.curAiText += chunk;
-        live.curAiEl.textContent = `👩‍🏫 ${live.curAiText}`;
+        live.curAiItem.hanzi = live.curAiText;
+        live.curAiItem.hzEl.textContent = `👩‍🏫 ${live.curAiText}`;
+        live.curAiItem.pyEl.textContent = toQuickPinyin(live.curAiText);
       }
-      box.scrollTop = box.scrollHeight;
+      $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
     }
 
     function clearLivePlaybackQueue() {
@@ -919,7 +1033,7 @@
 
       live.playingSources.add(src);
       live.lastActivityAt = Date.now();
-      setLiveVisualState("speaking", "🗣️ Cô đang nói (nói để ngắt lời)");
+      setLiveVisualState("speaking", "🗣️ Cô đang nói");
 
       src.onended = () => {
         live.playingSources.delete(src);
@@ -931,7 +1045,6 @@
 
     function sendPcm16kChunk(int16Array) {
       if (!live.active || live.muted || !live.ws || live.ws.readyState !== WebSocket.OPEN) return;
-      // Kiểm tra mức âm lượng để cập nhật mốc hoạt động
       let peak = 0;
       for (let i = 0; i < int16Array.length; i += 8) {
         const v = Math.abs(int16Array[i]);
@@ -1002,7 +1115,6 @@
         };
         source.connect(live.workletNode);
       } else {
-        // Fallback cho trình duyệt cũ không hỗ trợ AudioWorklet
         const ratio = live.inCtx.sampleRate / 16000;
         let phase = 0;
         let acc = [];
@@ -1040,11 +1152,11 @@
         keyVocab ? `Từ vựng khuyến khích dùng: ${keyVocab}.` : "",
         `Lỗi cũ học viên hay mắc cần để ý: ${weakOld}.`,
         `QUY TẮC SƯ PHẠM BẮT BUỘC (KHÔNG NƯƠNG TAY):`,
-        `1. Luôn đóng vai bằng tiếng Trung ngắn gọn (1-2 câu mỗi lượt), tốc độ vừa phải dễ nghe đúng trình độ ${state.progress?.level || "HSK 1"}.`,
+        `1. Luôn nói hoàn toàn bằng tiếng Trung giản thể chuẩn (1-2 câu ngắn mỗi lượt), tốc độ vừa phải dễ nghe đúng trình độ ${state.progress?.level || "HSK 1"} để hệ thống tự dịch phụ đề sang tiếng Việt.`,
         `2. Lắng nghe thật kỹ từng thanh điệu (4 thanh + thanh nhẹ), biến điệu 3+3, biến điệu 一/不, âm bật hơi (p/t/k/q/c/ch) và âm uốn lưỡi (zh/ch/sh/r).`,
-        `3. Nếu học viên phát âm lệch thanh điệu, thiếu bật hơi rõ rệt hoặc dịch cứng kiểu Việt-Trung: DỪNG nhẹ mạch truyện, giải thích cực ngắn 1 câu bằng tiếng Việt chỉ đúng 1 chữ sai nặng nhất, đọc mẫu chậm 1 lần và bảo học viên nhắc lại cho chuẩn rồi mới đi tiếp hội thoại.`,
+        `3. Nếu học viên phát âm lệch thanh điệu, thiếu bật hơi rõ rệt hoặc dịch cứng kiểu Việt-Trung: DỪNG nhẹ mạch truyện, sửa ngắn bằng tiếng Trung đơn giản cho học viên dễ bắt chước (VD: "这个声调不太准，跟我读一遍：..."), đọc mẫu chậm 1 lần và bảo học viên nhắc lại cho đúng rồi mới đi tiếp hội thoại.`,
         `4. ĐỒNG THỜI mỗi khi phát hiện lỗi rõ rệt, gọi ngầm hàm log_weak_note với mô tả lỗi thật ngắn bằng tiếng Việt (VD: "Chữ 请 thiếu bật hơi") để hệ thống lưu Sổ đầu bài mà không làm ngắt mạch nói.`,
-        `5. Nếu học viên đọc tốt, khen cực ngắn 1-2 chữ rồi đối đáp tiếng Trung tự nhiên ngay để giữ nhịp nói chuyện.`
+        `5. Nếu học viên đọc tốt, khen ngắn gọn bằng tiếng Trung rồi đối đáp tiếp ngay để giữ nhịp nói chuyện.`
       ].filter(Boolean).join("\n");
     }
 
@@ -1054,8 +1166,8 @@
       live.active = true;
       live.muted = false;
       live.sessionWeakNotes = [];
-      live.curUserEl = null;
-      live.curAiEl = null;
+      live.curUserItem = null;
+      live.curAiItem = null;
       live.curUserText = "";
       live.curAiText = "";
       live.startedAt = Date.now();
@@ -1066,10 +1178,10 @@
       $("liveMuteBtn").classList.remove("muted");
       $("liveMuteBtn").textContent = "🎙️ Đang mở Mic";
       $("liveTimer").textContent = "00:00 / 08:00";
-      $("liveSubtitles").innerHTML = `<div class="sub-sys">🔄 Đang xin phiên kết nối an toàn và mở micro...</div>`;
-      setLiveVisualState("", "Đang kết nối Cô giáo AI...");
+      $("liveSubHelperBtn").classList.toggle("off", !state.showLiveSubHelper);
+      $("liveSubtitles").innerHTML = `<div class="sub-sys">💡 Phụ đề có chữ Hán, Pinyin và dịch tiếng Việt. Nói xong 1 câu cô sẽ dịch nghĩa ngay bên dưới.</div>`;
+      setLiveVisualState("", "Đang kết nối...");
 
-      // Đảm bảo 2 video chạy mượt ngay khi mở modal (bắt buộc cho iOS/Android)
       ["liveVidIdle", "liveVidTalk"].forEach(id => {
         const v = $(id);
         if (v) { v.muted = true; v.play().catch(() => {}); }
@@ -1180,8 +1292,16 @@
               });
             }
             if (sc.turnComplete) {
-              live.curAiEl = null;
+              if (live.curAiItem && live.curAiItem.hanzi && !live.curAiItem.translated) {
+                translateSubtitleItem(live.curAiItem);
+              }
+              if (live.curUserItem && live.curUserItem.hanzi && !live.curUserItem.translated) {
+                translateSubtitleItem(live.curUserItem);
+              }
+              live.curAiItem = null;
               live.curAiText = "";
+              live.curUserItem = null;
+              live.curUserText = "";
             }
           }
 
@@ -1229,7 +1349,6 @@
           }
         };
 
-        // Đồng hồ đếm giờ & chống quên cúp máy
         live.timerId = setInterval(() => {
           if (!live.active) return;
           const elapsed = Math.floor((Date.now() - live.startedAt) / 1000);
@@ -1650,7 +1769,6 @@
       nextSeg();
     }
 
-    // --- GHI ÂM NGẮN ---
     function getBestAudioMime() {
       const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
       if (typeof MediaRecorder === "undefined") return "";
@@ -1702,7 +1820,6 @@
       }
     }
 
-    // --- TẢI GIÁO ÁN & LƯU SỔ ĐẦU BÀI THEO USER ---
     async function loadClassroomData() {
       updateUserBadge();
       setAvatarState("thinking", `Đang tải bài học riêng của ${state.displayName}...`);
@@ -1774,7 +1891,6 @@
       }
     }
 
-    // --- ĐỔI NGƯỜI HỌC TRONG GIA ĐÌNH ---
     async function openUserSwitcher() {
       stopSpeech();
       $("userModal").classList.remove("hidden");
@@ -1809,7 +1925,6 @@
       await loadClassroomData();
     }
 
-    // --- ĐIỀU PHỐI 4 KỸ NĂNG ---
     function switchSkill(skill) {
       stopSpeech();
       state.activeSkill = skill;
@@ -1831,9 +1946,6 @@
       else if (state.activeSkill === "write") renderWriteMode(body);
     }
 
-    // =========================================================
-    // 1. KỸ NĂNG ĐỌC
-    // =========================================================
     const TYPE_LABELS = {
       vocab: "BÀI GIẢNG • TỪ VỰNG & MẶT CHỮ",
       grammar: "BÀI GIẢNG • NGỮ PHÁP",
@@ -2003,9 +2115,6 @@
       if ($("goRoleplayBtn")) $("goRoleplayBtn").onclick = () => switchSkill("speak");
     }
 
-    // =========================================================
-    // 2. KỸ NĂNG NGHE
-    // =========================================================
     function renderListenMode(body) {
       const pool = state.writePool.length ? state.writePool : state.speakPool;
       if (!pool.length) { body.innerHTML = `<div class="chalk-card">Chưa có dữ liệu luyện nghe.</div>`; return; }
@@ -2078,9 +2187,6 @@
       bindTapSpeak(body);
     }
 
-    // =========================================================
-    // 3. KỸ NĂNG NÓI (CÂU LẺ + GỌI VIDEO LIVE + DỰ PHÒNG)
-    // =========================================================
     function renderSpeakMode(body) {
       const pool = state.speakPool;
       const roleplaySlide = (state.lesson?.slides || []).find(s => s.type === "roleplay");
@@ -2256,9 +2362,6 @@
       if ($("finishLessonBtn")) $("finishLessonBtn").onclick = finishLessonAndSave;
     }
 
-    // =========================================================
-    // 4. KỸ NĂNG VIẾT: NHỚ CHỮ & TÔ NÉT + ĐẶT CÂU
-    // =========================================================
     function renderWriteMode(body) {
       const subTabsHtml = `
         <div class="sub-tabs">
@@ -2562,7 +2665,6 @@
       });
     }
 
-    // --- GIƠ TAY HỎI GIÁO VIÊN ---
     async function sendAskQuestion() {
       const q = $("askInput").value.trim();
       if (!q) return;
@@ -2614,7 +2716,6 @@
       };
     }
 
-    // --- SỔ ĐẦU BÀI 2 VÙNG THEO USER ---
     function renderNotebook() {
       const p = state.progress;
       const sc = computeCurrentSessionScores();
@@ -2671,7 +2772,6 @@
       });
     }
 
-    // --- SỰ KIỆN GIAO DIỆN ---
     document.querySelectorAll(".skill-tab").forEach(btn => {
       btn.onclick = () => switchSkill(btn.dataset.skill);
     });
@@ -2700,6 +2800,14 @@
         if (state.writeSubMode === "hanzi" && state.hanziIndex < state.hanziPool.length - 1) { state.hanziIndex++; renderActiveView(); }
         else if (state.writeSubMode === "sentence" && state.writeIndex < state.writePool.length - 1) { state.writeIndex++; renderActiveView(); }
       }
+    };
+
+    $("liveSubHelperBtn").onclick = () => {
+      state.showLiveSubHelper = !state.showLiveSubHelper;
+      $("liveSubHelperBtn").classList.toggle("off", !state.showLiveSubHelper);
+      document.querySelectorAll("#liveSubtitles .sub-pinyin, #liveSubtitles .sub-vi").forEach(el => {
+        el.classList.toggle("hidden", !state.showLiveSubHelper);
+      });
     };
 
     $("liveMuteBtn").onclick = () => {
@@ -2742,7 +2850,6 @@
       $("userNameInput").value = state.displayName;
     };
 
-    // --- ĐĂNG NHẬP & KHỞI ĐỘNG ---
     async function tryLogin(url, pin, rawName) {
       $("loginError").textContent = "";
       $("loginBtn").disabled = true;
