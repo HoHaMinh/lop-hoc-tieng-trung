@@ -1255,8 +1255,8 @@
         `3. KỶ LUẬT CHẤM & SỬA PHÁT ÂM Ở MỌI LƯỢT (KHÔNG NƯƠNG TAY): Sau MỌI câu học viên nói, PHẢI trả lời theo đúng 2 phần:`,
         `   - Phần 1 (Tiếng Việt, ngắn gọn đúng 1 câu): Soi kỹ 4 thanh điệu + thanh nhẹ, biến điệu 3+3 / 一 / 不, âm bật hơi (p/t/k/q/c/ch) và uốn lưỡi (zh/ch/sh/r).`,
         `     + Nếu phát hiện lệch thanh điệu hoặc thiếu bật hơi rõ rệt: DỪNG mạch hội thoại ngay, chỉ đúng 1 chữ sai nặng nhất bằng tiếng Việt, đọc mẫu chậm chữ/câu đó bằng tiếng Trung và bảo học viên đọc lại 1 lần cho chuẩn rồi mới đi tiếp; ĐỒNG THỜI gọi ngầm hàm log_weak_note với mô tả lỗi thật ngắn bằng tiếng Việt.`,
-        `     + Nếu học viên đọc chuẩn: khen ngắn 1 câu chỉ rõ chữ/thanh đọc tốt rồi mới sang Phần 2.`,
-        `   - Phần 2 (Tiếng Trung, 1 câu ngắn trong bài): Đáp lại tự nhiên để dẫn học viên hoàn thành mục tiêu tiếp theo.`,
+        `     + Nếu học viên đọc chuẩn: khen ngắn 1 câu chỉ rõ chữ/thanh đọc tốt, TUYỆT ĐỐI KHÔNG gọi hàm log_weak_note, rồi chuyển sang Phần 2.`,
+        `   - Phần 2 (Tiếng Trung, 1 câu ngắn trong bài): Đáp lại tự nhiên đúng ngữ cảnh (chỉ nói 不客气 khi học viên vừa nói 谢谢) để dẫn học viên hoàn thành mục tiêu tiếp theo.`,
         `4. HỖ TRỢ KHI HỌC VIÊN BÍ TỪ: Nếu học viên nói "我不知道" hoặc ngập ngừng, KHÔNG chuyển sang câu hỏi khó hơn — hãy gợi ý ngắn bằng tiếng Việt câu cần trả lời (dùng đúng mẫu câu trong bài) và đọc mẫu chậm tiếng Trung để học viên nhắc lại.`,
         `5. KẾT THÚC GỌN: Khi học viên đã hoàn thành hết các mục tiêu trong bài, nhận xét tổng kết 1 câu ngắn bằng tiếng Việt rồi chào tạm biệt bằng tiếng Trung (再见！).`
       ].filter(Boolean).join("\n");
@@ -1328,14 +1328,14 @@
                   functionDeclarations: [
                     {
                       name: "log_weak_note",
-                      description: "Ghi ngầm 1 lỗi phát âm hoặc ngữ pháp nổi bật vào Sổ đầu bài của học viên.",
+                      description: "CHỈ gọi khi học viên mắc LỖI SAI phát âm hoặc ngữ pháp rõ rệt để ghi ngầm vào Sổ đầu bài. TUYỆT ĐỐI KHÔNG gọi khi học viên đọc đúng, tốt hoặc để khen ngợi.",
                       behavior: "NON_BLOCKING",
                       parameters: {
                         type: "OBJECT",
                         properties: {
                           note: {
                             type: "STRING",
-                            description: "1 dòng lỗi thật ngắn bằng tiếng Việt, VD: 'Chữ 请 thiếu bật hơi'."
+                            description: "Mô tả ngắn 1 lỗi sai cụ thể bằng tiếng Việt, VD: 'Chữ 请 thiếu bật hơi'. Không ghi lời khen."
                           }
                         },
                         required: ["note"]
@@ -1408,10 +1408,12 @@
 
           if (msg.toolCall?.functionCalls) {
             const responses = [];
+            const praiseRe = /(chuẩn xác|rất tốt|tự nhiên|rất chuẩn|không có lỗi|đọc tốt|đọc đúng|xuất sắc|rất gọn)/i;
             msg.toolCall.functionCalls.forEach((fc) => {
               if (fc.name === "log_weak_note" && fc.args?.note) {
                 const note = String(fc.args.note).trim();
-                if (note && !live.sessionWeakNotes.includes(note)) {
+                const isPraise = praiseRe.test(note) && !/(sai|thiếu|lệch|nhầm|chưa|ngang|mất|lỗi)/i.test(note);
+                if (note && !isPraise && !live.sessionWeakNotes.includes(note)) {
                   live.sessionWeakNotes.push(note);
                   if (!state.progress.weak_tones.includes(note)) {
                     state.progress.weak_tones.unshift(note);
@@ -1425,7 +1427,8 @@
               responses.push({
                 id: fc.id,
                 name: fc.name,
-                response: { saved: true, scheduling: "SILENT" }
+                scheduling: "SILENT",
+                response: { saved: true }
               });
             });
             if (responses.length && ws.readyState === WebSocket.OPEN) {
