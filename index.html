@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Lớp Học Tiếng Trung AI (Gia Đình • Live Video)</title>
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <script src="./pinyin-pro.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -836,22 +837,35 @@
     };
 
     function toQuickPinyin(hanziStr) {
+      const text = String(hanziStr || "").trim();
+      if (!text) return "";
+
+      if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+        const py = window.pinyinPro.pinyin(text, {
+          toneType: "symbol",
+          type: "string",
+          nonZh: "consecutive"
+        });
+        return py
+          .replace(/[\u4e00-\u9fff]/g, "")
+          .replace(/\s+([，。！？、；：,.!?;:])/g, "$1")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
       let out = "";
       let prevWasZh = false;
-      for (const ch of String(hanziStr || "")) {
+      for (const ch of text) {
         if (/[\u4e00-\u9fff]/.test(ch)) {
-          const py = HANZI_PINYIN_MAP[ch] || "";
-          if (prevWasZh && py) out += " ";
-          out += py || `[${ch}]`;
-          prevWasZh = true;
-        } else {
-          if (/[，。！？、；：,.!?;:]/.test(ch)) {
-            out += ch + " ";
-            prevWasZh = false;
-          } else {
-            out += ch;
-            prevWasZh = false;
+          const p = typeof HANZI_PINYIN_MAP !== "undefined" ? HANZI_PINYIN_MAP[ch] : "";
+          if (p) {
+            if (prevWasZh) out += " ";
+            out += p;
+            prevWasZh = true;
           }
+        } else {
+          out += ch;
+          prevWasZh = false;
         }
       }
       return out.replace(/\s+/g, " ").trim();
