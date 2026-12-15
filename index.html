@@ -840,8 +840,17 @@
       const text = String(hanziStr || "").trim();
       if (!text) return "";
 
+      const zhMatches = text.match(/[\u4e00-\u9fff，。！？、；：]+/g);
+      if (!zhMatches) return "";
+
+      const hasLatin = /[a-zA-ZÀ-ỹ]/.test(text);
+      const targetText = hasLatin
+        ? zhMatches.filter(seg => /[\u4e00-\u9fff]/.test(seg)).join(" • ")
+        : text;
+      if (!targetText) return "";
+
       if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
-        const py = window.pinyinPro.pinyin(text, {
+        const py = window.pinyinPro.pinyin(targetText, {
           toneType: "symbol",
           type: "string",
           nonZh: "consecutive"
@@ -855,7 +864,7 @@
 
       let out = "";
       let prevWasZh = false;
-      for (const ch of text) {
+      for (const ch of targetText) {
         if (/[\u4e00-\u9fff]/.test(ch)) {
           const p = typeof HANZI_PINYIN_MAP !== "undefined" ? HANZI_PINYIN_MAP[ch] : "";
           if (p) {
@@ -964,21 +973,59 @@
       return { wrap, hzEl, pyEl, viEl, hanzi: "", translated: false };
     }
 
-    async function translateSubtitleItem(item) {
-      if (!item || item.translated) return;
+    async function translateSubtitleItem(item, attempt = 0) {
+      if (!item) return;
       const zhOnly = (item.hanzi || "").trim();
       if (!/[\u4e00-\u9fff]/.test(zhOnly)) return;
-      item.translated = true;
-      item.viEl.textContent = "⏳ Đang dịch tiếng Việt...";
+
+      if (!window._liveTransCache) {
+        window._liveTransCache = {
+          "你好": "Xin chào.",
+          "你好。": "Xin chào.",
+          "你好！": "Xin chào!",
+          "对": "Đúng rồi.",
+          "对。": "Đúng rồi.",
+          "再见": "Tạm biệt.",
+          "再见。": "Tạm biệt.",
+          "谢谢": "Cảm ơn.",
+          "谢谢。": "Cảm ơn.",
+          "没关系": "Không sao đâu.",
+          "没关系。": "Không sao đâu.",
+          "我不知道": "Tôi không biết.",
+          "我不知道。": "Tôi không biết."
+        };
+      }
+
+      if (window._liveTransCache[zhOnly]) {
+        item.translated = true;
+        item.translatedText = zhOnly;
+        item.viEl.textContent = `🇻🇳 ${window._liveTransCache[zhOnly]}`;
+        return;
+      }
+
+      if (item.translatingText === zhOnly || item.translatedText === zhOnly) return;
+      item.translatingText = zhOnly;
+      item.viEl.textContent = attempt > 0 ? `⏳ Đang thử dịch lại (${attempt}/2)...` : "⏳ Đang dịch tiếng Việt...";
+
       try {
         const res = await callWorker({ action: "translate_sub", hanzi: zhOnly });
-        if (res.vi) {
-          item.viEl.textContent = `🇻🇳 ${res.vi}`;
-        } else {
-          item.viEl.textContent = "";
-        }
+        const vi = String(res.vi || "").trim();
+        if (!vi) throw new Error("Empty translation");
+        window._liveTransCache[zhOnly] = vi;
+        item.translated = true;
+        item.translatedText = zhOnly;
+        item.translatingText = "";
+        item.viEl.textContent = `🇻🇳 ${vi}`;
       } catch (_) {
-        item.viEl.textContent = "";
+        item.translatingText = "";
+        if (attempt < 2) {
+          setTimeout(() => translateSubtitleItem(item, attempt + 1), 1000 * (attempt + 1));
+          return;
+        }
+        item.translated = false;
+        item.viEl.innerHTML = `<button type="button" style="background:rgba(245,158,11,0.2);border:1px solid #f59e0b;color:#fde68a;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Chạm để dịch tiếng Việt</button>`;
+        const btn = item.viEl.querySelector("button");
+        if (btn) btn.onclick = () => translateSubtitleItem(item, 0);
       }
       $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
     }
@@ -1151,29 +1198,69 @@
     }
 
     function buildLiveSystemInstruction() {
-      const rpSlide = (state.lesson?.slides || []).find(s => s.type === "roleplay");
+      const slides = state.lesson?.slides || [];
+      const rpSlide = slides.find(s => s.type === "roleplay");
       const d = rpSlide?.data || {};
+
+      // Gom toàn bộ từ vựng, mẫu câu và bẫy phát âm đúng của bài đang học
+      const vocabList = [];
+      const sampleSentences = [];
+      const trapNotes = [];
+
+      slides.forEach((s) => {
+        if (s.type === "vocab" && Array.isArray(s.data?.items)) {
+          s.data.items.forEach((it) => {
+            if (it.hanzi) vocabList.push(`${it.hanzi} (${it.vi || ""})`);
+            if (it.tone_tip) trapNotes.push(`${it.hanzi}: ${it.tone_tip}`);
+          });
+        }
+        if (s.type === "grammar" && s.data) {
+          if (s.data.formula) sampleSentences.push(`Mẫu câu: ${s.data.formula}`);
+          (s.data.examples || []).slice(0, 3).forEach(ex => {
+            if (ex.hanzi) sampleSentences.push(ex.hanzi);
+          });
+        }
+        if (s.type === "dialogue" && Array.isArray(s.data?.lines)) {
+          s.data.lines.slice(0, 6).forEach(line => {
+            if (line.hanzi) sampleSentences.push(line.hanzi);
+          });
+        }
+        if (s.type === "drill" && Array.isArray(s.data?.prompts)) {
+          s.data.prompts.slice(0, 4).forEach(p => {
+            if (p.hanzi) sampleSentences.push(p.hanzi);
+            if (p.phonetic_trap) trapNotes.push(p.phonetic_trap);
+          });
+        }
+      });
+
       const weakOld = (state.progress?.weak_tones || []).slice(0, 3).join("; ") || "Chưa có";
-      const tasks = (d.user_tasks || []).join("; ") || "Giao tiếp tự nhiên theo bài đang học";
-      const keyVocab = (d.key_vocab || []).join(", ") || "";
+      const masteredStr = (state.progress?.mastered_hanzi_str || "").slice(0, 80);
+      const tasks = (d.user_tasks || []).join("; ") || "Chào hỏi và thực hành đúng các câu trong bài";
 
       return [
-        `Bạn là cô giáo tiếng Trung bản ngữ (Putonghua chuẩn Bắc Kinh) đang gọi video trực tiếp 1-1 để luyện đóng vai và sửa phát âm cho học viên người Việt tên là ${state.displayName} (trình độ hiện tại: ${state.progress?.current_stage || state.progress?.level || "HSK 1"}).`,
+        `Bạn là cô giáo tiếng Trung bản ngữ (Putonghua chuẩn Bắc Kinh) đang dạy kèm 1-1 qua gọi video cho học viên người Việt tên là ${state.displayName} (trình độ: ${state.progress?.current_stage || state.progress?.level || "HSK 1"}).`,
         `Bài học hôm nay: ${state.lesson?.lesson_id || ""} - ${state.lesson?.title || ""}.`,
-        `Bối cảnh đóng vai: ${d.scenario_vi || "Trò chuyện tiếng Trung tự nhiên theo bài học"}.`,
-        `Vai của bạn: ${d.ai_role || "Người bản xứ Trung Quốc"}. Vai của học viên: ${d.user_role || "Học viên Việt Nam"}.`,
+        `Kịch bản đóng vai: ${d.scenario_vi || "Chào hỏi, làm quen đơn giản theo đúng bài học"}.`,
+        `Vai của bạn: ${d.ai_role || "Người Trung Quốc mới gặp lần đầu"}. Vai của học viên: ${d.user_role || "Học viên Việt Nam"}.`,
         `Mục tiêu học viên cần hoàn thành: ${tasks}.`,
-        keyVocab ? `Từ vựng khuyến khích dùng: ${keyVocab}.` : "",
-        `Lỗi cũ học viên hay mắc cần để ý: ${weakOld}.`,
-        `QUY TẮC SƯ PHẠM BẮT BUỘC (KHÔNG NƯƠNG TAY):`,
-        `1. Luôn nói hoàn toàn bằng tiếng Trung giản thể chuẩn (1-2 câu ngắn mỗi lượt), tốc độ vừa phải dễ nghe đúng trình độ ${state.progress?.level || "HSK 1"} để hệ thống tự dịch phụ đề sang tiếng Việt.`,
-        `2. Lắng nghe thật kỹ từng thanh điệu (4 thanh + thanh nhẹ), biến điệu 3+3, biến điệu 一/不, âm bật hơi (p/t/k/q/c/ch) và âm uốn lưỡi (zh/ch/sh/r).`,
-        `3. Nếu học viên phát âm lệch thanh điệu, thiếu bật hơi rõ rệt hoặc dịch cứng kiểu Việt-Trung: DỪNG nhẹ mạch truyện, sửa ngắn bằng tiếng Trung đơn giản cho học viên dễ bắt chước (VD: "这个声调不太准，跟我读一遍：..."), đọc mẫu chậm 1 lần và bảo học viên nhắc lại cho đúng rồi mới đi tiếp hội thoại.`,
-        `4. ĐỒNG THỜI mỗi khi phát hiện lỗi rõ rệt, gọi ngầm hàm log_weak_note với mô tả lỗi thật ngắn bằng tiếng Việt (VD: "Chữ 请 thiếu bật hơi") để hệ thống lưu Sổ đầu bài mà không làm ngắt mạch nói.`,
-        `5. Nếu học viên đọc tốt, khen ngắn gọn bằng tiếng Trung rồi đối đáp tiếp ngay để giữ nhịp nói chuyện.`
+        vocabList.length ? `KHO TỪ VỰNG ĐƯỢC PHÉP DÙNG TRONG BÀI: ${vocabList.join(", ")}.` : "",
+        sampleSentences.length ? `MẪU CÂU TRỌNG TÂM CỦA BÀI: ${sampleSentences.join(" | ")}.` : "",
+        masteredStr ? `Chữ Hán học viên đã học trước đó: ${masteredStr}.` : "",
+        trapNotes.length ? `Bẫy phát âm của bài cần soi kỹ: ${trapNotes.slice(0, 5).join("; ")}.` : "",
+        `Lỗi cũ học viên hay mắc: ${weakOld}.`,
+        ``,
+        `QUY TẮC BẮT BUỘC (TUÂN THỦ TUYỆT ĐỐI):`,
+        `1. KHÓA CHẶT TỪ VỰNG & BỐI CẢNH: Khi nói tiếng Trung, CHỈ ĐƯỢC DÙNG các từ có trong KHO TỪ VỰNG và MẪU CÂU của bài học (chỉ cộng thêm vài từ lớp học tối giản như 很好, 对, 跟我读). TUYỆT ĐỐI CẤM dùng từ vượt trình độ và CẤM tự bịa bối cảnh ngoài bài (như hội nghị, đi chơi, công việc, tương lai...).`,
+        `2. CÂU TIẾNG TRUNG SIÊU NGẮN: Mỗi lượt đối thoại tiếng Trung chỉ nói đúng 1 câu ngắn (tối đa 8–12 chữ Hán), tốc độ chậm vừa phải để học viên nghe kịp.`,
+        `3. KỶ LUẬT CHẤM & SỬA PHÁT ÂM Ở MỌI LƯỢT (KHÔNG NƯƠNG TAY): Sau MỌI câu học viên nói, PHẢI trả lời theo đúng 2 phần:`,
+        `   - Phần 1 (Tiếng Việt, ngắn gọn đúng 1 câu): Soi kỹ 4 thanh điệu + thanh nhẹ, biến điệu 3+3 / 一 / 不, âm bật hơi (p/t/k/q/c/ch) và uốn lưỡi (zh/ch/sh/r).`,
+        `     + Nếu phát hiện lệch thanh điệu hoặc thiếu bật hơi rõ rệt: DỪNG mạch hội thoại ngay, chỉ đúng 1 chữ sai nặng nhất bằng tiếng Việt, đọc mẫu chậm chữ/câu đó bằng tiếng Trung và bảo học viên đọc lại 1 lần cho chuẩn rồi mới đi tiếp; ĐỒNG THỜI gọi ngầm hàm log_weak_note với mô tả lỗi thật ngắn bằng tiếng Việt.`,
+        `     + Nếu học viên đọc chuẩn: khen ngắn 1 câu chỉ rõ chữ/thanh đọc tốt rồi mới sang Phần 2.`,
+        `   - Phần 2 (Tiếng Trung, 1 câu ngắn trong bài): Đáp lại tự nhiên để dẫn học viên hoàn thành mục tiêu tiếp theo.`,
+        `4. HỖ TRỢ KHI HỌC VIÊN BÍ TỪ: Nếu học viên nói "我不知道" hoặc ngập ngừng, KHÔNG chuyển sang câu hỏi khó hơn — hãy gợi ý ngắn bằng tiếng Việt câu cần trả lời (dùng đúng mẫu câu trong bài) và đọc mẫu chậm tiếng Trung để học viên nhắc lại.`,
+        `5. KẾT THÚC GỌN: Khi học viên đã hoàn thành hết các mục tiêu trong bài, nhận xét tổng kết 1 câu ngắn bằng tiếng Việt rồi chào tạm biệt bằng tiếng Trung (再见！).`
       ].filter(Boolean).join("\n");
     }
-
     async function startLiveVideoCall() {
       if (live.active) return;
       stopSpeech();
