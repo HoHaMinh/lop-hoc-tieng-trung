@@ -880,8 +880,8 @@
       return out.replace(/\s+/g, " ").trim();
     }
 
-    // =========================================================
-    // BỘ XỬ LÝ GEMINI LIVE API (GỌI VIDEO 2 CHIỀU TRỰC TIẾP)
+// =========================================================
+    // BỘ XỬ LÝ GEMINI LIVE API + GIÁM KHẢO CHẤM ÂM TỰ ĐỘNG (VAD)
     // =========================================================
     const live = {
       active: false,
@@ -896,14 +896,21 @@
       nextPlayTime: 0,
       playingSources: new Set(),
       timerId: null,
+      voiceFallbackTimer: null,
       startedAt: 0,
       lastActivityAt: 0,
-      sessionWeakNotes: [],
-      curUserItem: null,
-      curAiItem: null,
-      curUserText: "",
-      curAiText: "",
-      translatedSet: new Set()
+      cooldownUntil: 0,
+      isJudging: false,
+      isWaitingVoice: false,
+      turnAudioReceived: false,
+      isUserSpeaking: false,
+      noiseFloor: 0.015,
+      speechStreak: 0,
+      silenceStreak: 0,
+      preRollChunks: [],
+      utteranceChunks: [],
+      history: [],
+      sessionWeakNotes: []
     };
 
     function arrayBufferToBase64(buffer) {
@@ -922,6 +929,52 @@
       const bytes = new Uint8Array(len);
       for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
       return new Int16Array(bytes.buffer);
+    }
+
+    function encodeWav16kBase64(int16Chunks) {
+      let totalSamples = 0;
+      for (const c of int16Chunks) totalSamples += c.length;
+      const buffer = new ArrayBuffer(44 + totalSamples * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + totalSamples * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 16000, true);
+      view.setUint32(28, 32000, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, totalSamples * 2, true);
+
+      const out = new Int16Array(buffer, 44);
+      let offset = 0;
+      for (const c of int16Chunks) {
+        out.set(c, offset);
+        offset += c.length;
+      }
+      return arrayBufferToBase64(buffer);
+    }
+
+    function syncLiveMuteButton() {
+      const btn = $("liveMuteBtn");
+      if (!btn) return;
+      if (live.isUserSpeaking) {
+        btn.classList.add("muted");
+        btn.textContent = "📤 Xong câu • Chấm ngay";
+      } else if (live.muted) {
+        btn.classList.add("muted");
+        btn.textContent = "🔇 Đang tắt Mic";
+      } else {
+        btn.classList.remove("muted");
+        btn.textContent = "🎙️ Đang mở Mic";
+      }
     }
 
     function setLiveVisualState(mode, label) {
@@ -948,118 +1001,285 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function createSubBubble(role) {
+    function appendJudgedUserBubble(hanzi, vi, score, isPass) {
       const box = $("liveSubtitles");
       const wrap = document.createElement("div");
-      wrap.className = `sub-line ${role === "user" ? "sub-user" : "sub-ai"}`;
+      wrap.className = "sub-line sub-user";
+      const badgeColor = isPass ? "#4ade80" : "#fca5a5";
+      const badgeText = isPass ? `✓ ${score}đ` : `✕ ${score}đ`;
+      const py = toQuickPinyin(hanzi);
+      const hideCls = state.showLiveSubHelper ? "" : " hidden";
 
-      const hzEl = document.createElement("div");
-      hzEl.className = "sub-hanzi";
-
-      const pyEl = document.createElement("div");
-      pyEl.className = "sub-pinyin";
-      if (!state.showLiveSubHelper) pyEl.classList.add("hidden");
-
-      const viEl = document.createElement("div");
-      viEl.className = "sub-vi";
-      if (!state.showLiveSubHelper) viEl.classList.add("hidden");
-
-      wrap.appendChild(hzEl);
-      wrap.appendChild(pyEl);
-      wrap.appendChild(viEl);
+      wrap.innerHTML = `
+        <div class="sub-hanzi">
+          <span style="font-size:11px;font-weight:800;color:${badgeColor};margin-right:6px;">[${badgeText}]</span>🧑 ${esc(hanzi)}
+        </div>
+        ${py ? `<div class="sub-pinyin${hideCls}">${esc(py)}</div>` : ""}
+        ${vi ? `<div class="sub-vi${hideCls}">🇻🇳 ${esc(vi)}</div>` : ""}
+      `;
       box.appendChild(wrap);
       box.scrollTop = box.scrollHeight;
-
-      return { wrap, hzEl, pyEl, viEl, hanzi: "", translated: false };
     }
 
-    async function translateSubtitleItem(item, attempt = 0) {
-      if (!item) return;
-      const zhOnly = (item.hanzi || "").trim();
-      if (!/[\u4e00-\u9fff]/.test(zhOnly)) return;
+    function appendTeacherBubble(replyZh, replyVi, errorVi = "", isPass = null) {
+      const box = $("liveSubtitles");
+      const wrap = document.createElement("div");
+      wrap.className = "sub-line sub-ai";
+      const py = toQuickPinyin(replyZh);
+      const hideCls = state.showLiveSubHelper ? "" : " hidden";
 
-      if (!window._liveTransCache) {
-        window._liveTransCache = {
-          "你好": "Xin chào.",
-          "你好。": "Xin chào.",
-          "你好！": "Xin chào!",
-          "对": "Đúng rồi.",
-          "对。": "Đúng rồi.",
-          "再见": "Tạm biệt.",
-          "再见。": "Tạm biệt.",
-          "谢谢": "Cảm ơn.",
-          "谢谢。": "Cảm ơn.",
-          "没关系": "Không sao đâu.",
-          "没关系。": "Không sao đâu.",
-          "我不知道": "Tôi không biết.",
-          "我不知道。": "Tôi không biết."
-        };
+      let noteHtml = "";
+      if (isPass === false && errorVi) {
+        noteHtml = `<div style="font-size:12.5px;color:#fde68a;background:rgba(245,158,11,0.16);border-left:3px solid #f59e0b;padding:4px 8px;border-radius:6px;margin-bottom:4px;">⚠️ ${esc(errorVi)}</div>`;
+      } else if (isPass === true) {
+        noteHtml = `<div style="font-size:11.5px;font-weight:700;color:#4ade80;margin-bottom:2px;">✅ Đạt</div>`;
       }
 
-      if (window._liveTransCache[zhOnly]) {
-        item.translated = true;
-        item.translatedText = zhOnly;
-        item.viEl.textContent = `🇻🇳 ${window._liveTransCache[zhOnly]}`;
+      wrap.innerHTML = `
+        ${noteHtml}
+        <div class="sub-hanzi">👩‍🏫 ${esc(replyZh)}</div>
+        ${py ? `<div class="sub-pinyin${hideCls}">${esc(py)}</div>` : ""}
+        ${replyVi ? `<div class="sub-vi${hideCls}">🇻🇳 ${esc(replyVi)}</div>` : ""}
+      `;
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function resetVadBuffer() {
+      live.isUserSpeaking = false;
+      live.speechStreak = 0;
+      live.silenceStreak = 0;
+      live.preRollChunks = [];
+      live.utteranceChunks = [];
+      syncLiveMuteButton();
+    }
+
+    function getLiveLessonContext() {
+      const slides = state.lesson?.slides || [];
+      const rpSlide = slides.find(s => s.type === "roleplay");
+      const d = rpSlide?.data || {};
+      const vocabList = [];
+      const sampleSentences = [];
+      const trapNotes = [];
+
+      slides.forEach((s) => {
+        if (s.type === "vocab" && Array.isArray(s.data?.items)) {
+          s.data.items.forEach((it) => {
+            if (it.hanzi) vocabList.push(`${it.hanzi} (${it.vi || ""})`);
+            if (it.tone_tip) trapNotes.push(`${it.hanzi}: ${it.tone_tip}`);
+          });
+        }
+        if (s.type === "grammar" && s.data) {
+          if (s.data.formula) sampleSentences.push(s.data.formula);
+          (s.data.examples || []).slice(0, 3).forEach(ex => {
+            if (ex.hanzi) sampleSentences.push(ex.hanzi);
+          });
+        }
+        if (s.type === "dialogue" && Array.isArray(s.data?.lines)) {
+          s.data.lines.slice(0, 6).forEach(line => {
+            if (line.hanzi) sampleSentences.push(line.hanzi);
+          });
+        }
+        if (s.type === "drill" && Array.isArray(s.data?.prompts)) {
+          s.data.prompts.slice(0, 4).forEach(p => {
+            if (p.hanzi) sampleSentences.push(p.hanzi);
+            if (p.phonetic_trap) trapNotes.push(p.phonetic_trap);
+          });
+        }
+      });
+
+      return {
+        lesson_id: state.lesson?.lesson_id || "",
+        lesson_title: state.lesson?.title || "",
+        scenario_vi: d.scenario_vi || "Chào hỏi, làm quen đơn giản theo bài học",
+        user_tasks: d.user_tasks || [],
+        opening_zh: d.opening_zh || "你好！请问你叫什么名字？",
+        opening_vi: d.opening_vi || "Xin chào! Xin hỏi bạn tên là gì?",
+        vocab_list: vocabList,
+        sample_sentences: sampleSentences,
+        trap_notes: trapNotes.slice(0, 6)
+      };
+    }
+
+    function sendTextToLiveVoice(scriptText) {
+      if (!live.active || !scriptText) return;
+      clearTimeout(live.voiceFallbackTimer);
+
+      if (!live.ws || live.ws.readyState !== WebSocket.OPEN) {
+        live.isWaitingVoice = false;
+        setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
         return;
       }
 
-      if (item.translatingText === zhOnly || item.translatedText === zhOnly) return;
-      item.translatingText = zhOnly;
-      item.viEl.textContent = attempt > 0 ? `⏳ Đang thử dịch lại (${attempt}/2)...` : "⏳ Đang dịch tiếng Việt...";
+      live.isWaitingVoice = true;
+      live.turnAudioReceived = false;
+      setLiveVisualState("speaking", "🗣️ Cô đang chuẩn bị nói...");
 
-      try {
-        const res = await callWorker({ action: "translate_sub", hanzi: zhOnly });
-        const vi = String(res.vi || "").trim();
-        if (!vi) throw new Error("Empty translation");
-        window._liveTransCache[zhOnly] = vi;
-        item.translated = true;
-        item.translatedText = zhOnly;
-        item.translatingText = "";
-        item.viEl.textContent = `🇻🇳 ${vi}`;
-      } catch (_) {
-        item.translatingText = "";
-        if (attempt < 2) {
-          setTimeout(() => translateSubtitleItem(item, attempt + 1), 1000 * (attempt + 1));
-          return;
+      live.ws.send(JSON.stringify({
+        clientContent: {
+          turns: [
+            {
+              role: "user",
+              parts: [{ text: `[ĐỌC NGUYÊN VĂN]\n${scriptText}` }]
+            }
+          ],
+          turnComplete: true
         }
-        item.translated = false;
-        item.viEl.innerHTML = `<button type="button" style="background:rgba(245,158,11,0.2);border:1px solid #f59e0b;color:#fde68a;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Chạm để dịch tiếng Việt</button>`;
-        const btn = item.viEl.querySelector("button");
-        if (btn) btn.onclick = () => translateSubtitleItem(item, 0);
-      }
-      $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
+      }));
+
+      // Chống treo mic nếu Live không trả âm thanh sau 8 giây
+      live.voiceFallbackTimer = setTimeout(() => {
+        if (live.active && live.isWaitingVoice && live.playingSources.size === 0) {
+          live.isWaitingVoice = false;
+          live.cooldownUntil = Date.now() + 300;
+          setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
+        }
+      }, 8000);
     }
 
-    function appendLiveSub(role, chunk) {
-      if (!chunk) return;
-      if (role === "user") {
-        if (live.curAiItem && live.curAiItem.hanzi && !live.curAiItem.translated) {
-          translateSubtitleItem(live.curAiItem);
-        }
-        live.curAiItem = null;
-        live.curAiText = "";
-        if (!live.curUserItem) {
-          live.curUserItem = createSubBubble("user");
-        }
-        live.curUserText += chunk;
-        live.curUserItem.hanzi = live.curUserText;
-        live.curUserItem.hzEl.textContent = `🧑 ${live.curUserText}`;
-        live.curUserItem.pyEl.textContent = toQuickPinyin(live.curUserText);
-      } else {
-        if (live.curUserItem && live.curUserItem.hanzi && !live.curUserItem.translated) {
-          translateSubtitleItem(live.curUserItem);
-        }
-        live.curUserItem = null;
-        live.curUserText = "";
-        if (!live.curAiItem) {
-          live.curAiItem = createSubBubble("ai");
-        }
-        live.curAiText += chunk;
-        live.curAiItem.hanzi = live.curAiText;
-        live.curAiItem.hzEl.textContent = `👩‍🏫 ${live.curAiText}`;
-        live.curAiItem.pyEl.textContent = toQuickPinyin(live.curAiText);
+    async function flushUserUtterance() {
+      if (!live.active || live.isJudging) return;
+      const chunks = live.utteranceChunks.slice();
+      resetVadBuffer();
+
+      // Bỏ qua nếu quá ngắn (< 0.4 giây)
+      if (chunks.length < 4) {
+        setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
+        return;
       }
-      $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
+
+      // Cắt bớt khoảng lặng dài ở đuôi nhưng giữ lại 200ms cho tự nhiên
+      const trimmed = chunks.length > 10 ? chunks.slice(0, chunks.length - 8) : chunks;
+      const wavBase64 = encodeWav16kBase64(trimmed);
+
+      live.isJudging = true;
+      live.lastActivityAt = Date.now();
+      setLiveVisualState("", "⏳ Giám khảo đang soi thanh điệu...");
+
+      try {
+        const ctx = getLiveLessonContext();
+        const resp = await callWorker({
+          action: "live_judge",
+          ...getLearnerMeta(),
+          lesson_id: ctx.lesson_id,
+          lesson_title: ctx.lesson_title,
+          scenario_vi: ctx.scenario_vi,
+          user_tasks: ctx.user_tasks,
+          vocab_list: ctx.vocab_list,
+          sample_sentences: ctx.sample_sentences,
+          trap_notes: ctx.trap_notes,
+          history: live.history.slice(-6),
+          audio_base64: wavBase64,
+          mime_type: "audio/wav"
+        });
+
+        if (!live.active) return;
+        const r = resp.result || {};
+
+        if (r.is_noise || (!r.heard_exact_hanzi && !r.teacher_reply_zh)) {
+          live.isJudging = false;
+          setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Chưa nghe rõ lời, bạn nói lại nhé...");
+          return;
+        }
+
+        const isPass = Boolean(r.is_pass);
+        const score = Number(r.score || (isPass ? 90 : 65));
+        const heardZh = String(r.heard_exact_hanzi || "").trim();
+        const heardVi = String(r.heard_vi || "").trim();
+        const errorVi = String(r.error_vi || "").trim();
+        const replyZh = String(r.teacher_reply_zh || "").trim();
+        const replyVi = String(r.teacher_reply_vi || "").trim();
+        const weakTag = String(r.weak_tag || "").trim();
+
+        if (heardZh) {
+          appendJudgedUserBubble(heardZh, heardVi, score, isPass);
+          live.history.push({ role: "user", text: heardZh });
+        }
+
+        if (!isPass && weakTag && !live.sessionWeakNotes.includes(weakTag)) {
+          live.sessionWeakNotes.push(weakTag);
+          if (!state.progress.weak_tones.includes(weakTag)) {
+            state.progress.weak_tones.unshift(weakTag);
+            state.progress.weak_tones = state.progress.weak_tones.slice(0, MAX_WEAK_TONES);
+          }
+          const badge = $("liveNoteBadge");
+          badge.classList.remove("hidden");
+          badge.textContent = `📝 Đã ghi ${live.sessionWeakNotes.length} lỗi: ${weakTag}`;
+        }
+
+        if (replyZh) {
+          appendTeacherBubble(replyZh, replyVi, errorVi, isPass);
+          live.history.push({ role: "ai", text: replyZh });
+        }
+
+        live.isJudging = false;
+
+        let scriptToSpeak = "";
+        if (!isPass && errorVi) {
+          scriptToSpeak = `${errorVi} Em đọc lại theo cô: ${replyZh}`;
+        } else if (r.is_completed) {
+          scriptToSpeak = `Đạt. Em đã hoàn thành bài đối thoại. ${replyZh}`;
+        } else {
+          scriptToSpeak = `Đạt. ${replyZh}`;
+        }
+
+        sendTextToLiveVoice(scriptToSpeak);
+      } catch (err) {
+        live.isJudging = false;
+        if (live.active) {
+          showToast("Lỗi giám khảo chấm âm: " + err.message, 3200);
+          setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Lỗi mạng, bạn nói lại câu vừa rồi nhé...");
+        }
+      }
+    }
+
+    function handleMicPcm16kChunk(int16Array) {
+      if (!live.active || live.muted || live.isJudging || live.isWaitingVoice || live.playingSources.size > 0) return;
+      if (Date.now() < live.cooldownUntil) return;
+
+      let sumSq = 0;
+      for (let i = 0; i < int16Array.length; i++) {
+        const s = int16Array[i] / 32768;
+        sumSq += s * s;
+      }
+      const rms = Math.sqrt(sumSq / int16Array.length);
+      const chunkCopy = new Int16Array(int16Array);
+
+      if (!live.isUserSpeaking) {
+        live.noiseFloor = live.noiseFloor * 0.92 + Math.min(rms, 0.045) * 0.08;
+        live.preRollChunks.push(chunkCopy);
+        if (live.preRollChunks.length > 4) live.preRollChunks.shift();
+
+        const startThreshold = Math.max(0.024, live.noiseFloor * 2.5);
+        if (rms > startThreshold) {
+          live.speechStreak++;
+          if (live.speechStreak >= 2) {
+            live.isUserSpeaking = true;
+            live.silenceStreak = 0;
+            live.utteranceChunks = live.preRollChunks.slice();
+            live.preRollChunks = [];
+            live.lastActivityAt = Date.now();
+            setLiveVisualState("listening", "🔴 Đang nghe bạn nói...");
+            syncLiveMuteButton();
+          }
+        } else {
+          live.speechStreak = 0;
+        }
+      } else {
+        live.utteranceChunks.push(chunkCopy);
+        const sustainThreshold = Math.max(0.017, live.noiseFloor * 1.8);
+        if (rms > sustainThreshold) {
+          live.silenceStreak = 0;
+          live.lastActivityAt = Date.now();
+        } else {
+          live.silenceStreak++;
+        }
+
+        // Ngưng 1.2 giây hoặc nói quá 10 giây thì tự gửi chấm ngay
+        if (live.silenceStreak >= 12 || live.utteranceChunks.length >= 100) {
+          flushUserUtterance();
+        }
+      }
     }
 
     function clearLivePlaybackQueue() {
@@ -1068,12 +1288,14 @@
       });
       live.playingSources.clear();
       if (live.outCtx) live.nextPlayTime = live.outCtx.currentTime;
-      setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Cô đang nghe...");
     }
 
     function playPcm24kChunk(base64Pcm) {
       if (!live.outCtx || !live.active) return;
       if (live.outCtx.state === "suspended") live.outCtx.resume().catch(() => {});
+
+      clearTimeout(live.voiceFallbackTimer);
+      live.turnAudioReceived = true;
 
       const int16 = base64ToInt16Array(base64Pcm);
       if (!int16.length) return;
@@ -1099,29 +1321,12 @@
       src.onended = () => {
         live.playingSources.delete(src);
         if (live.playingSources.size === 0 && live.active) {
+          live.isWaitingVoice = false;
+          live.cooldownUntil = Date.now() + 450;
+          resetVadBuffer();
           setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
         }
       };
-    }
-
-    function sendPcm16kChunk(int16Array) {
-      if (!live.active || live.muted || !live.ws || live.ws.readyState !== WebSocket.OPEN) return;
-      let peak = 0;
-      for (let i = 0; i < int16Array.length; i += 8) {
-        const v = Math.abs(int16Array[i]);
-        if (v > peak) peak = v;
-      }
-      if (peak > 900) live.lastActivityAt = Date.now();
-
-      const b64 = arrayBufferToBase64(int16Array.buffer);
-      live.ws.send(JSON.stringify({
-        realtimeInput: {
-          audio: {
-            mimeType: "audio/pcm;rate=16000",
-            data: b64
-          }
-        }
-      }));
     }
 
     async function startLiveMicCapture() {
@@ -1172,7 +1377,7 @@
         await live.inCtx.audioWorklet.addModule(live.workletUrl);
         live.workletNode = new AudioWorkletNode(live.inCtx, "pcm16k-processor");
         live.workletNode.port.onmessage = (e) => {
-          sendPcm16kChunk(new Int16Array(e.data));
+          handleMicPcm16kChunk(new Int16Array(e.data));
         };
         source.connect(live.workletNode);
       } else {
@@ -1189,7 +1394,7 @@
           }
           phase -= input.length;
           if (acc.length >= 1600) {
-            sendPcm16kChunk(new Int16Array(acc.splice(0, 1600)));
+            handleMicPcm16kChunk(new Int16Array(acc.splice(0, 1600)));
           }
         };
         source.connect(live.scriptNode);
@@ -1197,90 +1402,35 @@
       }
     }
 
-    function buildLiveSystemInstruction() {
-      const slides = state.lesson?.slides || [];
-      const rpSlide = slides.find(s => s.type === "roleplay");
-      const d = rpSlide?.data || {};
-
-      // Gom toàn bộ từ vựng, mẫu câu và bẫy phát âm đúng của bài đang học
-      const vocabList = [];
-      const sampleSentences = [];
-      const trapNotes = [];
-
-      slides.forEach((s) => {
-        if (s.type === "vocab" && Array.isArray(s.data?.items)) {
-          s.data.items.forEach((it) => {
-            if (it.hanzi) vocabList.push(`${it.hanzi} (${it.vi || ""})`);
-            if (it.tone_tip) trapNotes.push(`${it.hanzi}: ${it.tone_tip}`);
-          });
-        }
-        if (s.type === "grammar" && s.data) {
-          if (s.data.formula) sampleSentences.push(`Mẫu câu: ${s.data.formula}`);
-          (s.data.examples || []).slice(0, 3).forEach(ex => {
-            if (ex.hanzi) sampleSentences.push(ex.hanzi);
-          });
-        }
-        if (s.type === "dialogue" && Array.isArray(s.data?.lines)) {
-          s.data.lines.slice(0, 6).forEach(line => {
-            if (line.hanzi) sampleSentences.push(line.hanzi);
-          });
-        }
-        if (s.type === "drill" && Array.isArray(s.data?.prompts)) {
-          s.data.prompts.slice(0, 4).forEach(p => {
-            if (p.hanzi) sampleSentences.push(p.hanzi);
-            if (p.phonetic_trap) trapNotes.push(p.phonetic_trap);
-          });
-        }
-      });
-
-      const weakOld = (state.progress?.weak_tones || []).slice(0, 3).join("; ") || "Chưa có";
-      const masteredStr = (state.progress?.mastered_hanzi_str || "").slice(0, 80);
-      const tasks = (d.user_tasks || []).join("; ") || "Chào hỏi và thực hành đúng các câu trong bài";
-
+    function buildLiveVoiceInstruction() {
       return [
-        `Bạn là cô giáo tiếng Trung bản ngữ (Putonghua chuẩn Bắc Kinh) đang dạy kèm 1-1 qua gọi video cho học viên người Việt tên là ${state.displayName} (trình độ: ${state.progress?.current_stage || state.progress?.level || "HSK 1"}).`,
-        `Bài học hôm nay: ${state.lesson?.lesson_id || ""} - ${state.lesson?.title || ""}.`,
-        `Kịch bản đóng vai: ${d.scenario_vi || "Chào hỏi, làm quen đơn giản theo đúng bài học"}.`,
-        `Vai của bạn: ${d.ai_role || "Người Trung Quốc mới gặp lần đầu"}. Vai của học viên: ${d.user_role || "Học viên Việt Nam"}.`,
-        `Mục tiêu học viên cần hoàn thành: ${tasks}.`,
-        vocabList.length ? `KHO TỪ VỰNG ĐƯỢC PHÉP DÙNG TRONG BÀI: ${vocabList.join(", ")}.` : "",
-        sampleSentences.length ? `MẪU CÂU TRỌNG TÂM CỦA BÀI: ${sampleSentences.join(" | ")}.` : "",
-        masteredStr ? `Chữ Hán học viên đã học trước đó: ${masteredStr}.` : "",
-        trapNotes.length ? `Bẫy phát âm của bài cần soi kỹ: ${trapNotes.slice(0, 5).join("; ")}.` : "",
-        `Lỗi cũ học viên hay mắc: ${weakOld}.`,
-        ``,
-        `QUY TẮC BẮT BUỘC (TUÂN THỦ TUYỆT ĐỐI):`,
-        `1. KHÓA CHẶT TỪ VỰNG & BỐI CẢNH: Khi nói tiếng Trung, CHỈ ĐƯỢC DÙNG các từ có trong KHO TỪ VỰNG và MẪU CÂU của bài học (chỉ cộng thêm vài từ lớp học tối giản như 很好, 对, 跟我读). TUYỆT ĐỐI CẤM dùng từ vượt trình độ và CẤM tự bịa bối cảnh ngoài bài (như hội nghị, đi chơi, công việc, tương lai...).`,
-        `2. CÂU TIẾNG TRUNG SIÊU NGẮN: Mỗi lượt đối thoại tiếng Trung chỉ nói đúng 1 câu ngắn (tối đa 8–12 chữ Hán), tốc độ chậm vừa phải để học viên nghe kịp.`,
-        `3. KỶ LUẬT CHẤM & SỬA PHÁT ÂM Ở MỌI LƯỢT (KHÔNG NƯƠNG TAY): Sau MỌI câu học viên nói, PHẢI trả lời theo đúng 2 phần:`,
-        `   - Phần 1 (Tiếng Việt, ngắn gọn đúng 1 câu): Soi kỹ 4 thanh điệu + thanh nhẹ, biến điệu 3+3 / 一 / 不, âm bật hơi (p/t/k/q/c/ch) và uốn lưỡi (zh/ch/sh/r).`,
-        `     + Nếu phát hiện lệch thanh điệu hoặc thiếu bật hơi rõ rệt: DỪNG mạch hội thoại ngay, chỉ đúng 1 chữ sai nặng nhất bằng tiếng Việt, đọc mẫu chậm chữ/câu đó bằng tiếng Trung và bảo học viên đọc lại 1 lần cho chuẩn rồi mới đi tiếp; ĐỒNG THỜI gọi ngầm hàm log_weak_note với mô tả lỗi thật ngắn bằng tiếng Việt.`,
-        `     + Nếu học viên đọc chuẩn: khen ngắn 1 câu chỉ rõ chữ/thanh đọc tốt, TUYỆT ĐỐI KHÔNG gọi hàm log_weak_note, rồi chuyển sang Phần 2.`,
-        `   - Phần 2 (Tiếng Trung, 1 câu ngắn trong bài): Đáp lại tự nhiên đúng ngữ cảnh (chỉ nói 不客气 khi học viên vừa nói 谢谢) để dẫn học viên hoàn thành mục tiêu tiếp theo.`,
-        `4. HỖ TRỢ KHI HỌC VIÊN BÍ TỪ: Nếu học viên nói "我不知道" hoặc ngập ngừng, KHÔNG chuyển sang câu hỏi khó hơn — hãy gợi ý ngắn bằng tiếng Việt câu cần trả lời (dùng đúng mẫu câu trong bài) và đọc mẫu chậm tiếng Trung để học viên nhắc lại.`,
-        `5. KẾT THÚC GỌN: Khi học viên đã hoàn thành hết các mục tiêu trong bài, nhận xét tổng kết 1 câu ngắn bằng tiếng Việt rồi chào tạm biệt bằng tiếng Trung (再见！).`
-      ].filter(Boolean).join("\n");
+        "Bạn là giọng đọc của cô giáo tiếng Trung bản ngữ (Putonghua chuẩn Bắc Kinh), phát âm rõ ràng, tốc độ vừa phải, tự nhiên.",
+        "NHIỆM VỤ DUY NHẤT: Mỗi khi nhận được tin nhắn bắt đầu bằng [ĐỌC NGUYÊN VĂN], hãy CHỈ đọc đúng nguyên văn phần nội dung sau thẻ đó (cả tiếng Việt và tiếng Trung y nguyên).",
+        "TUYỆT ĐỐI KHÔNG tự thêm lời khen, không bình luận, không đặt thêm câu hỏi, không sửa đổi nội dung được gửi tới."
+      ].join("\n");
     }
+
     async function startLiveVideoCall() {
       if (live.active) return;
       stopSpeech();
       live.active = true;
       live.muted = false;
+      live.isJudging = false;
+      live.isWaitingVoice = false;
+      live.turnAudioReceived = false;
+      live.cooldownUntil = 0;
+      live.noiseFloor = 0.015;
+      live.history = [];
       live.sessionWeakNotes = [];
-      live.curUserItem = null;
-      live.curAiItem = null;
-      live.curUserText = "";
-      live.curAiText = "";
       live.startedAt = Date.now();
       live.lastActivityAt = Date.now();
+      resetVadBuffer();
 
       $("liveCallModal").classList.remove("hidden");
       $("liveNoteBadge").classList.add("hidden");
-      $("liveMuteBtn").classList.remove("muted");
-      $("liveMuteBtn").textContent = "🎙️ Đang mở Mic";
       $("liveTimer").textContent = "00:00 / 08:00";
       $("liveSubHelperBtn").classList.toggle("off", !state.showLiveSubHelper);
-      $("liveSubtitles").innerHTML = `<div class="sub-sys">💡 Phụ đề có chữ Hán, Pinyin và dịch tiếng Việt. Nói xong 1 câu cô sẽ dịch nghĩa ngay bên dưới.</div>`;
+      $("liveSubtitles").innerHTML = `<div class="sub-sys">🎯 Chế độ Giám khảo chấm âm tự động: nói xong ngưng ~1 giây, AI soi thẳng âm thanh gốc rồi cô giáo mới phản hồi.</div>`;
       setLiveVisualState("", "Đang kết nối...");
 
       ["liveVidIdle", "liveVidTalk"].forEach(id => {
@@ -1319,31 +1469,8 @@
                 }
               },
               systemInstruction: {
-                parts: [{ text: buildLiveSystemInstruction() }]
-              },
-              inputAudioTranscription: {},
-              outputAudioTranscription: {},
-              tools: [
-                {
-                  functionDeclarations: [
-                    {
-                      name: "log_weak_note",
-                      description: "CHỈ gọi khi học viên mắc LỖI SAI phát âm hoặc ngữ pháp rõ rệt để ghi ngầm vào Sổ đầu bài. TUYỆT ĐỐI KHÔNG gọi khi học viên đọc đúng, tốt hoặc để khen ngợi.",
-                      behavior: "NON_BLOCKING",
-                      parameters: {
-                        type: "OBJECT",
-                        properties: {
-                          note: {
-                            type: "STRING",
-                            description: "Mô tả ngắn 1 lỗi sai cụ thể bằng tiếng Việt, VD: 'Chữ 请 thiếu bật hơi'. Không ghi lời khen."
-                          }
-                        },
-                        required: ["note"]
-                      }
-                    }
-                  ]
-                }
-              ]
+                parts: [{ text: buildLiveVoiceInstruction() }]
+              }
             }
           };
           ws.send(JSON.stringify(setupMsg));
@@ -1356,35 +1483,16 @@
           try { msg = JSON.parse(raw); } catch (_) { return; }
 
           if (msg.setupComplete) {
-            setLiveVisualState("listening", "👂 Đã kết nối! Cô sắp mở lời...");
-            appendLiveSysMsg("✅ Đã kết nối Cô giáo AI — bắt đầu đối thoại!");
-            const rpSlide = (state.lesson?.slides || []).find(s => s.type === "roleplay");
-            const opening = rpSlide?.data?.opening_zh || "你好！我们开始练习吧。";
-            ws.send(JSON.stringify({
-              clientContent: {
-                turns: [
-                  {
-                    role: "user",
-                    parts: [{ text: `Bắt đầu đóng vai ngay nhé! Hãy nói câu mở đầu tự nhiên bằng tiếng Trung (gợi ý: ${opening}).` }]
-                  }
-                ],
-                turnComplete: true
-              }
-            }));
+            appendLiveSysMsg("✅ Đã kết nối Cô giáo AI + Giám khảo soi phát âm!");
+            const ctx = getLiveLessonContext();
+            appendTeacherBubble(ctx.opening_zh, ctx.opening_vi, "", null);
+            live.history.push({ role: "ai", text: ctx.opening_zh });
+            sendTextToLiveVoice(ctx.opening_zh);
             return;
           }
 
           if (msg.serverContent) {
             const sc = msg.serverContent;
-            if (sc.interrupted) {
-              clearLivePlaybackQueue();
-            }
-            if (sc.inputTranscription?.text) {
-              appendLiveSub("user", sc.inputTranscription.text);
-            }
-            if (sc.outputTranscription?.text) {
-              appendLiveSub("ai", sc.outputTranscription.text);
-            }
             if (sc.modelTurn?.parts) {
               sc.modelTurn.parts.forEach((p) => {
                 if (p.inlineData?.mimeType?.startsWith("audio/pcm") && p.inlineData?.data) {
@@ -1392,47 +1500,11 @@
                 }
               });
             }
-            if (sc.turnComplete) {
-              if (live.curAiItem && live.curAiItem.hanzi && !live.curAiItem.translated) {
-                translateSubtitleItem(live.curAiItem);
-              }
-              if (live.curUserItem && live.curUserItem.hanzi && !live.curUserItem.translated) {
-                translateSubtitleItem(live.curUserItem);
-              }
-              live.curAiItem = null;
-              live.curAiText = "";
-              live.curUserItem = null;
-              live.curUserText = "";
-            }
-          }
-
-          if (msg.toolCall?.functionCalls) {
-            const responses = [];
-            const praiseRe = /(chuẩn xác|rất tốt|tự nhiên|rất chuẩn|không có lỗi|đọc tốt|đọc đúng|xuất sắc|rất gọn)/i;
-            msg.toolCall.functionCalls.forEach((fc) => {
-              if (fc.name === "log_weak_note" && fc.args?.note) {
-                const note = String(fc.args.note).trim();
-                const isPraise = praiseRe.test(note) && !/(sai|thiếu|lệch|nhầm|chưa|ngang|mất|lỗi)/i.test(note);
-                if (note && !isPraise && !live.sessionWeakNotes.includes(note)) {
-                  live.sessionWeakNotes.push(note);
-                  if (!state.progress.weak_tones.includes(note)) {
-                    state.progress.weak_tones.unshift(note);
-                    state.progress.weak_tones = state.progress.weak_tones.slice(0, MAX_WEAK_TONES);
-                  }
-                  const badge = $("liveNoteBadge");
-                  badge.classList.remove("hidden");
-                  badge.textContent = `📝 Đã ghi ngầm ${live.sessionWeakNotes.length} lỗi: ${note}`;
-                }
-              }
-              responses.push({
-                id: fc.id,
-                name: fc.name,
-                scheduling: "SILENT",
-                response: { saved: true }
-              });
-            });
-            if (responses.length && ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+            if (sc.turnComplete && !live.turnAudioReceived && live.playingSources.size === 0) {
+              clearTimeout(live.voiceFallbackTimer);
+              live.isWaitingVoice = false;
+              live.cooldownUntil = Date.now() + 300;
+              setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
             }
           }
 
@@ -1442,7 +1514,7 @@
         };
 
         ws.onerror = () => {
-          appendLiveSysMsg("⚠️ Kết nối Live gặp sự cố. Bạn có thể thử gọi lại hoặc dùng nút Nói từng lượt dự phòng.");
+          appendLiveSysMsg("⚠️ Kết nối giọng Live gặp sự cố. Bạn có thể gọi lại hoặc dùng nút Nói từng lượt.");
         };
 
         ws.onclose = (ev) => {
@@ -1463,7 +1535,7 @@
           if (elapsed >= LIVE_MAX_SECONDS) {
             showToast("Đã hết 8 phút gọi tối ưu — tự động cúp máy & lưu Sổ đầu bài.", 3500);
             endLiveVideoCall(false);
-          } else if (Date.now() - live.lastActivityAt > LIVE_IDLE_TIMEOUT_MS && live.playingSources.size === 0) {
+          } else if (Date.now() - live.lastActivityAt > LIVE_IDLE_TIMEOUT_MS && !live.isJudging && live.playingSources.size === 0) {
             showToast("Tự động cúp máy sau 60 giây im lặng để tiết kiệm hạn mức.", 3500);
             endLiveVideoCall(false);
           }
@@ -1481,8 +1553,12 @@
         return;
       }
       live.active = false;
+      live.isJudging = false;
+      live.isWaitingVoice = false;
       clearInterval(live.timerId);
+      clearTimeout(live.voiceFallbackTimer);
       clearLivePlaybackQueue();
+      resetVadBuffer();
 
       if (live.ws) {
         try { live.ws.close(); } catch (_) {}
