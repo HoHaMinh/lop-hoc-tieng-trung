@@ -2991,11 +2991,15 @@
     };
 
     $("liveMuteBtn").onclick = () => {
+      if (live.isUserSpeaking) {
+        flushUserUtterance();
+        return;
+      }
       live.muted = !live.muted;
-      $("liveMuteBtn").classList.toggle("muted", live.muted);
-      $("liveMuteBtn").textContent = live.muted ? "🔇 Đang tắt Mic" : "🎙️ Đang mở Mic";
-      if (live.playingSources.size === 0) {
-        setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Cô đang nghe...");
+      if (live.muted) resetVadBuffer();
+      syncLiveMuteButton();
+      if (!live.isJudging && !live.isWaitingVoice && live.playingSources.size === 0) {
+        setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
       }
     };
     $("liveEndBtn").onclick = () => endLiveVideoCall(false);
