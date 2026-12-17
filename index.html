@@ -909,6 +909,7 @@
       silenceStreak: 0,
       preRollChunks: [],
       utteranceChunks: [],
+      pendingRepeatZh: "",
       history: [],
       sessionWeakNotes: []
     };
@@ -1178,6 +1179,7 @@
           vocab_list: ctx.vocab_list,
           sample_sentences: ctx.sample_sentences,
           trap_notes: ctx.trap_notes,
+          expected_repeat_zh: live.pendingRepeatZh,
           history: live.history.slice(-6),
           audio_base64: wavBase64,
           mime_type: "audio/wav"
@@ -1204,7 +1206,7 @@
 
         if (heardZh) {
           appendJudgedUserBubble(heardZh, heardVi, score, isPass);
-          live.history.push({ role: "user", text: heardZh });
+          if (isPass) live.history.push({ role: "user", text: heardZh });
         }
 
         if (!isPass && weakTag && !live.sessionWeakNotes.includes(weakTag)) {
@@ -1220,7 +1222,14 @@
 
         if (replyZh) {
           appendTeacherBubble(replyZh, replyVi, errorVi, isPass);
-          live.history.push({ role: "ai", text: replyZh });
+          if (isPass) {
+            live.pendingRepeatZh = "";
+            live.history.push({ role: "ai", text: replyZh });
+          } else {
+            live.pendingRepeatZh = replyZh;
+          }
+        } else if (isPass) {
+          live.pendingRepeatZh = "";
         }
 
         live.isJudging = false;
@@ -1433,6 +1442,7 @@
       live.turnAudioReceived = false;
       live.cooldownUntil = 0;
       live.noiseFloor = 0.015;
+      live.pendingRepeatZh = "";
       live.history = [];
       live.sessionWeakNotes = [];
       live.startedAt = Date.now();
@@ -1577,6 +1587,7 @@
       live.active = false;
       live.isJudging = false;
       live.isWaitingVoice = false;
+      live.pendingRepeatZh = "";
       clearInterval(live.timerId);
       clearTimeout(live.voiceFallbackTimer);
       clearLivePlaybackQueue();
