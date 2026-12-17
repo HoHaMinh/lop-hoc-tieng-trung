@@ -1195,8 +1195,8 @@
           return;
         }
 
-        const isPass = Boolean(r.is_pass);
-        const score = Number(r.score || (isPass ? 90 : 65));
+        const score = Number(r.score || (r.is_pass ? 90 : 65));
+        const isPass = Boolean(r.is_pass) && score >= 85;
         const heardZh = String(r.heard_exact_hanzi || "").trim();
         const heardVi = String(r.heard_vi || "").trim();
         const errorVi = String(r.error_vi || "").trim();
@@ -1238,12 +1238,19 @@
         if (!isPass && errorVi) {
           scriptToSpeak = `${errorVi} Em đọc lại theo cô: ${replyZh}`;
         } else if (r.is_completed) {
-          scriptToSpeak = `Đạt. Em đã hoàn thành bài đối thoại. ${replyZh}`;
+          appendLiveSysMsg("🎉 Hoàn thành bài đối thoại! Bấm 'Cúp máy & Lưu sổ' để kết thúc.");
+          live.muted = true;
+          syncLiveMuteButton();
+          scriptToSpeak = replyZh || "Hoàn thành bài đối thoại rồi nhé.";
         } else {
-          scriptToSpeak = `Đạt. ${replyZh}`;
+          scriptToSpeak = replyZh;
         }
 
-        sendTextToLiveVoice(scriptToSpeak);
+        if (scriptToSpeak) {
+          sendTextToLiveVoice(scriptToSpeak);
+        } else {
+          setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
+        }
       } catch (err) {
         live.lastActivityAt = Date.now();
         live.isJudging = false;
@@ -1254,7 +1261,6 @@
         }
       }
     }
-
     function handleMicPcm16kChunk(int16Array) {
       if (!live.active || live.muted || live.isJudging || live.isWaitingVoice || live.playingSources.size > 0) return;
       if (Date.now() < live.cooldownUntil) return;
