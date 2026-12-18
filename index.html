@@ -887,6 +887,7 @@
     // =========================================================
     const live = {
       active: false,
+      readyForUser: false,
       sessionSeq: 0,
       ws: null,
       inCtx: null,
@@ -1160,18 +1161,17 @@
       const tasks = ctx.user_tasks.join("; ") || "Chào hỏi, giới thiệu tên, làm quen và chào tạm biệt";
 
       return [
-        `Bạn đang đóng vai hội thoại 100% TIẾNG TRUNG (Putonghua chuẩn Bắc Kinh) với học viên Việt Nam tên là ${state.displayName} (trình độ ${state.progress?.current_stage || state.progress?.level || "HSK 1"}).`,
-        `Bài học: ${ctx.lesson_id} - ${ctx.lesson_title}.`,
-        `Bối cảnh: ${ctx.scenario_vi}. Vai của bạn: ${ctx.ai_role}. Vai học viên: ${ctx.user_role}.`,
-        `Mục tiêu hội thoại học viên cần hoàn thành dần qua nhiều lượt: ${tasks}.`,
-        ctx.vocab_list.length ? `KHO TỪ VỰNG ĐƯỢC PHÉP DÙNG: ${ctx.vocab_list.join(", ")}.` : "",
-        ctx.sample_sentences.length ? `MẪU CÂU CỦA BÀI: ${ctx.sample_sentences.join(" | ")}.` : "",
+        `Bạn đóng vai hội thoại 100% TIẾNG TRUNG (Putonghua chuẩn Bắc Kinh) với học viên Việt Nam tên là ${state.displayName} (trình độ ${state.progress?.current_stage || state.progress?.level || "HSK 1"}).`,
+        `Bài học: ${ctx.lesson_id} - ${ctx.lesson_title}. Bối cảnh: ${ctx.scenario_vi}.`,
+        `Vai của bạn: ${ctx.ai_role} (tên bạn là 林娜). Vai học viên: ${ctx.user_role}.`,
+        `Các bước hội thoại đi dần từng lượt: ${tasks}.`,
+        ctx.vocab_list.length ? `CHỈ DÙNG TỪ TRONG KHO NÀY: ${ctx.vocab_list.join(", ")}.` : "",
+        ctx.sample_sentences.length ? `MẪU CÂU ĐƯỢC DÙNG: ${ctx.sample_sentences.join(" | ")}.` : "",
         ``,
-        `QUY TẮC TUYỆT ĐỐI:`,
-        `1. CHỈ NÓI TIẾNG TRUNG TỰ NHIÊN: Đóng vai giao tiếp bình thường như người thật. TUYỆT ĐỐI KHÔNG nói tiếng Việt, KHÔNG chấm điểm, KHÔNG sửa lỗi, KHÔNG khen sáo rỗng, KHÔNG nói "Đạt" hay "很好". (Đã có hệ thống giám khảo chạy ngầm chấm riêng).`,
-        `2. SIÊU NGẮN & ĐÚNG BÀI: Mỗi lượt chỉ nói đúng 1 câu tiếng Trung ngắn (tối đa 8–12 chữ Hán), tốc độ vừa phải, CHỈ ghép từ trong KHO TỪ VỰNG và MẪU CÂU của bài học. Cấm tự bịa chủ đề công việc/hợp tác ngoài bài.`,
-        `3. DẪN DẮT ĐỦ MỤC TIÊU: Đáp đúng ngữ cảnh câu học viên vừa nói, dẫn dắt tự nhiên qua đủ các mục tiêu trong bài rồi mới chào "再见！" ((không tự ý đáp lời cảm ơn nếu học viên chưa nói cảm ơn)).`,
-        `4. KHI HỌC VIÊN BÍ TỪ: Nếu học viên nói "我不知道" hoặc ngập ngừng lâu, gợi ý ngắn bằng tiếng Trung đơn giản trong bài (VD: 你可以说：我叫……).`
+        `NGUYÊN TẮC NÓI:`,
+        `1. CHỈ nói 1 câu tiếng Trung thật ngắn (tối đa 8–10 chữ Hán) ở mỗi lượt, dùng đúng từ trong bài.`,
+        `2. Giao tiếp tự nhiên như bạn bè mới quen, không nhận xét, không chấm điểm, không nói tiếng Việt.`,
+        `3. Đi đúng trình tự: hỏi tên -> giới thiệu tên mình (我叫林娜) & làm quen -> hỏi/đáp nốt mục tiêu còn lại của bài -> chào 再见！ để kết thúc (sau khi đã chào 再见 thì không mở vòng hỏi lại tên nữa).`
       ].filter(Boolean).join("\n");
     }
 
@@ -1257,6 +1257,12 @@
         bubble.graded = true;
         bubble.hanzi = heardZh;
         if (bubble.histEntry) bubble.histEntry.text = heardZh;
+        if (/再见/.test(heardZh) && /再见/.test(refAiZh) && live.active) {
+          live.muted = true;
+          syncLiveMuteButton();
+          appendLiveSysMsg("🎉 Đã hoàn thành cuộc hội thoại! Bấm 'Cúp máy & Lưu sổ' để xem tổng kết (hoặc mở lại Mic để luyện thêm).");
+          setLiveVisualState("", "✅ Hoàn thành hội thoại");
+        }
         live.sessionScores.push(score);
 
         const badgeColor = isPass ? "#4ade80" : "#fca5a5";
@@ -1320,7 +1326,8 @@
     }
 
     function handleMicPcm16kChunk(int16Array) {
-      if (!live.active || live.muted) return;
+      if (!live.active || live.muted || !live.readyForUser) return;
+      if (live.playingSources.size > 0 || Date.now() < live.cooldownUntil) return;
 
       let sumSq = 0;
       for (let i = 0; i < int16Array.length; i++) {
@@ -1330,7 +1337,7 @@
       const rms = Math.sqrt(sumSq / int16Array.length);
       if (rms > 0.025) live.lastActivityAt = Date.now();
 
-      // LUỒNG 1: Đẩy âm thanh trực tiếp sang Gemini Live để phản hồi tức thì
+      // LUỒNG 1: Đẩy âm thanh sang Gemini Live (chỉ đẩy khi loa cô đã im để không dội loa)
       if (live.ws && live.ws.readyState === WebSocket.OPEN) {
         const b64 = arrayBufferToBase64(int16Array.buffer);
         live.ws.send(JSON.stringify({
@@ -1343,8 +1350,7 @@
         }));
       }
 
-      // LUỒNG 2: Thu ngầm giọng gốc cho Giám khảo (tạm dừng khi loa cô đang phát để chống dội)
-      if (live.playingSources.size > 0 || Date.now() < live.cooldownUntil) return;
+      // LUỒNG 2: Thu ngầm giọng gốc cho Giám khảo
 
       const chunkCopy = new Int16Array(int16Array);
       if (!live.isUserSpeaking) {
@@ -1422,9 +1428,18 @@
       src.onended = () => {
         live.playingSources.delete(src);
         if (live.playingSources.size === 0 && live.active) {
-          live.cooldownUntil = Date.now() + 150;
+          live.readyForUser = true;
+          live.cooldownUntil = Date.now() + 250;
           resetVadBuffer();
-          setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
+          const lastUser = [...live.history].reverse().find(h => h.role === "user")?.text || "";
+          if (/再见/.test(live.lastAiZh) && /再见/.test(lastUser)) {
+            live.muted = true;
+            syncLiveMuteButton();
+            appendLiveSysMsg("🎉 Đã hoàn thành cuộc hội thoại! Bấm 'Cúp máy & Lưu sổ' để xem tổng kết (hoặc mở lại Mic để luyện thêm).");
+            setLiveVisualState("", "✅ Hoàn thành hội thoại");
+          } else {
+            setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
+          }
         }
       };
     }
@@ -1565,6 +1580,7 @@
       $("liveEndBtn").style.gridColumn = "";
 
       live.active = true;
+      live.readyForUser = false;
       live.sessionSeq++;
       live.muted = false;
       live.cooldownUntil = 0;
@@ -1657,6 +1673,8 @@
                 turnComplete: true
               }
             }));
+            const curSeq = live.sessionSeq;
+            setTimeout(() => { if (live.active && live.sessionSeq === curSeq) live.readyForUser = true; }, 4500);
             return;
           }
 
@@ -1779,6 +1797,7 @@
         return;
       }
       live.active = false;
+      live.readyForUser = false;
       clearInterval(live.timerId);
       clearLivePlaybackQueue();
       resetVadBuffer();
