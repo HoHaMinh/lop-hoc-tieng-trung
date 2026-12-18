@@ -914,6 +914,7 @@
       curAiItem: null,
       curAiText: "",
       lastAiZh: "",
+      history: [],
       sessionScores: [],
       sessionReviews: [],
       sessionWeakNotes: []
@@ -1169,7 +1170,7 @@
         `QUY TẮC TUYỆT ĐỐI:`,
         `1. CHỈ NÓI TIẾNG TRUNG TỰ NHIÊN: Đóng vai giao tiếp bình thường như người thật. TUYỆT ĐỐI KHÔNG nói tiếng Việt, KHÔNG chấm điểm, KHÔNG sửa lỗi, KHÔNG khen sáo rỗng, KHÔNG nói "Đạt" hay "很好". (Đã có hệ thống giám khảo chạy ngầm chấm riêng).`,
         `2. SIÊU NGẮN & ĐÚNG BÀI: Mỗi lượt chỉ nói đúng 1 câu tiếng Trung ngắn (tối đa 8–12 chữ Hán), tốc độ vừa phải, CHỈ ghép từ trong KHO TỪ VỰNG và MẪU CÂU của bài học. Cấm tự bịa chủ đề công việc/hợp tác ngoài bài.`,
-        `3. DẪN DẮT ĐỦ MỤC TIÊU: Đáp đúng ngữ cảnh câu học viên vừa nói, dẫn dắt tự nhiên qua đủ các mục tiêu trong bài rồi mới chào "再见！" (chỉ nói "不客气" khi học viên vừa nói "谢谢").`,
+        `3. DẪN DẮT ĐỦ MỤC TIÊU: Đáp đúng ngữ cảnh câu học viên vừa nói, dẫn dắt tự nhiên qua đủ các mục tiêu trong bài rồi mới chào "再见！" ((không tự ý đáp lời cảm ơn nếu học viên chưa nói cảm ơn)).`,
         `4. KHI HỌC VIÊN BÍ TỪ: Nếu học viên nói "我不知道" hoặc ngập ngừng lâu, gợi ý ngắn bằng tiếng Trung đơn giản trong bài (VD: 你可以说：我叫……).`
       ].filter(Boolean).join("\n");
     }
@@ -1574,6 +1575,7 @@
       live.curAiItem = null;
       live.curAiText = "";
       live.lastAiZh = "";
+      live.history = [];
       live.sessionScores = [];
       live.sessionReviews = [];
       live.sessionWeakNotes = [];
@@ -1663,6 +1665,13 @@
             if (sc.interrupted) {
               clearLivePlaybackQueue();
               live.cooldownUntil = 0;
+              if (live.curAiItem && live.curAiItem.hanzi) {
+                live.lastAiZh = live.curAiItem.hanzi;
+                live.history.push({ role: "ai", text: live.curAiItem.hanzi });
+                if (!live.curAiItem.translated) translateSubtitleItem(live.curAiItem);
+              }
+              live.curAiItem = null;
+              live.curAiText = "";
             }
             if (sc.inputTranscription?.text) {
               const bubble = getOrCreateTurnUserBubble();
