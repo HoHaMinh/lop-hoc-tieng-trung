@@ -1421,7 +1421,7 @@
       src.onended = () => {
         live.playingSources.delete(src);
         if (live.playingSources.size === 0 && live.active) {
-          live.cooldownUntil = Date.now() + 350;
+          live.cooldownUntil = Date.now() + 150;
           resetVadBuffer();
           setLiveVisualState("listening", live.muted ? "🔇 Đang tắt Mic" : "👂 Đến lượt bạn nói...");
         }
@@ -1667,10 +1667,21 @@
             if (sc.inputTranscription?.text) {
               const bubble = getOrCreateTurnUserBubble();
               bubble.liveDraft += sc.inputTranscription.text;
+              if (!bubble.histEntry) {
+                bubble.histEntry = { role: "user", text: "" };
+                live.history.push(bubble.histEntry);
+              }
               if (!bubble.graded) {
+                bubble.histEntry.text = bubble.liveDraft.trim();
                 bubble.hzEl.textContent = `🧑 ${bubble.liveDraft}`;
                 bubble.pyEl.textContent = toQuickPinyin(bubble.liveDraft);
                 $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
+              }
+              if (!live.isUserSpeaking && !live.turnDispatched && live.preRollChunks.length > 0) {
+                live.isUserSpeaking = true;
+                live.silenceStreak = 0;
+                live.utteranceChunks = live.preRollChunks.slice();
+                live.preRollChunks = [];
               }
             }
             if (sc.outputTranscription?.text) {
@@ -1701,6 +1712,7 @@
             if (sc.turnComplete) {
               if (live.curAiItem && live.curAiItem.hanzi) {
                 live.lastAiZh = live.curAiItem.hanzi;
+                live.history.push({ role: "ai", text: live.curAiItem.hanzi });
                 if (!live.curAiItem.translated) translateSubtitleItem(live.curAiItem);
               }
               live.curAiItem = null;
