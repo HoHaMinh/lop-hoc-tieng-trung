@@ -924,6 +924,7 @@
       hasSpeechInRing: false,
       silenceTicks: 0,
       turnUserBubble: null,
+      lastUserBubble: null,
       turnDispatched: false,
       curAiItem: null,
       curAiText: "",
@@ -1272,6 +1273,7 @@
 
       const bubble = getOrCreateTurnUserBubble();
       live.turnDispatched = true;
+      live.lastUserBubble = bubble;
 
       if (!bubble.histEntry) {
         bubble.histEntry = { role: "user", text: draftZh };
@@ -1657,6 +1659,7 @@
       live.activeJudges = 0;
       live.noiseFloor = 0.014;
       live.turnUserBubble = null;
+      live.lastUserBubble = null;
       live.turnDispatched = false;
       live.curAiItem = null;
       live.curAiText = "";
@@ -1762,23 +1765,24 @@
               live.curAiText = "";
             }
             if (sc.inputTranscription?.text) {
-              if (live.turnDispatched) {
-                live.turnUserBubble = null;
-                live.turnDispatched = false;
+              const bubble =
+                live.playingSources.size > 0 || live.turnDispatched
+                  ? (live.turnUserBubble || live.lastUserBubble)
+                  : getOrCreateTurnUserBubble();
+              if (bubble) {
+                bubble.liveDraft += sc.inputTranscription.text;
+                if (!bubble.histEntry) {
+                  bubble.histEntry = { role: "user", text: "" };
+                  live.history.push(bubble.histEntry);
+                }
+                if (!bubble.graded) {
+                  bubble.histEntry.text = bubble.liveDraft.trim();
+                  bubble.hzEl.textContent = `🧑 ${bubble.liveDraft}`;
+                  bubble.pyEl.textContent = toQuickPinyin(bubble.liveDraft);
+                  $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
+                }
               }
-              const bubble = getOrCreateTurnUserBubble();
-              bubble.liveDraft += sc.inputTranscription.text;
-              if (!bubble.histEntry) {
-                bubble.histEntry = { role: "user", text: "" };
-                live.history.push(bubble.histEntry);
-              }
-              if (!bubble.graded) {
-                bubble.histEntry.text = bubble.liveDraft.trim();
-                bubble.hzEl.textContent = `🧑 ${bubble.liveDraft}`;
-                bubble.pyEl.textContent = toQuickPinyin(bubble.liveDraft);
-                $("liveSubtitles").scrollTop = $("liveSubtitles").scrollHeight;
-              }
-              if (!live.turnDispatched) {
+              if (live.playingSources.size === 0 && !live.turnDispatched) {
                 live.hasSpeechInRing = true;
               }
             }
